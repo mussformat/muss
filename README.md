@@ -71,9 +71,23 @@ versioned separately.
 | [`spec/codes.json`](spec/codes.json) | every error and warning code a reader reports |
 | [`corpus/`](corpus/README.md) | the conformance corpus: a reader in any language passes it |
 | [`samples/`](samples/) | sample works |
-| [`src/`](src/) | the reference reader in TypeScript (npm: `mussformat`) |
+| [`ts/`](ts/README.md) | the reference reader in TypeScript — npm [`mussformat`](https://www.npmjs.com/package/mussformat) |
+| [`rust/`](rust/) | the reader in Rust — crate `mussformat` (in progress) |
 
-Readers in Rust, Python and Go are planned; each will pass the same corpus.
+Readers in Python and Go are planned, in `python/` and `go/`; each passes the same corpus.
+
+## Conformance
+
+A reader is conformant at one of two levels:
+
+- **reader** — `corpus/valid` and `corpus/invalid`: the canonical print, the warnings and errors, the
+  skeleton `rev` and the hashes, byte for byte;
+- **reader + algebra** — also `corpus/algebra`: `slice`, `concat` and `repeat` give the expected songs.
+
+| Implementation | Level |
+| --- | --- |
+| TypeScript (`ts/`) | reader + algebra |
+| Rust (`rust/`) | in progress |
 
 ## TypeScript
 
@@ -89,7 +103,7 @@ if (!result.ok) {
 }
 ```
 
-No runtime dependencies; ES modules; types included.
+No runtime dependencies; ES modules; types included. More in [`ts/README.md`](ts/README.md).
 
 ## License
 

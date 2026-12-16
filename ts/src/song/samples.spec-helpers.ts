@@ -7,7 +7,7 @@ import type { SongDoc } from './types'
 
 const TEXTS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(
-    import.meta.glob<string>('../../corpus/valid/*.expected.muss', {
+    import.meta.glob<string>('../../../corpus/valid/*.expected.muss', {
       eager: true,
       import: 'default',
       query: '?raw',

@@ -41,7 +41,7 @@ export function mussText(
 
 /** `code/case` of every invalid file of the `muss` corpus. */
 export const MUSS_INVALID_CASES: readonly string[] = Object.keys(
-  import.meta.glob<string>('../../corpus/invalid/*/*.muss', {
+  import.meta.glob<string>('../../../corpus/invalid/*/*.muss', {
     eager: true,
     import: 'default',
     query: '?raw',

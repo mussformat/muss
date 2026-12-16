@@ -7,7 +7,7 @@ import { mussText } from './muss.spec-helpers'
 import type { WorkDoc } from './types'
 
 const FILES = Object.entries(
-  import.meta.glob<string>('../../corpus/valid/*.muss', {
+  import.meta.glob<string>('../../../corpus/valid/*.muss', {
     eager: true,
     import: 'default',
     query: '?raw',

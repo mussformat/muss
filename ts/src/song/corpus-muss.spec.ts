@@ -30,7 +30,7 @@ const strip = (files: Record<string, string>, dir: string): Map<string, string> 
   )
 
 const VALID = strip(
-  import.meta.glob<string>('../../corpus/valid/*', {
+  import.meta.glob<string>('../../../corpus/valid/*', {
     eager: true,
     import: 'default',
     query: '?raw',
@@ -38,7 +38,7 @@ const VALID = strip(
   'valid',
 )
 const INVALID = strip(
-  import.meta.glob<string>('../../corpus/invalid/*/*', {
+  import.meta.glob<string>('../../../corpus/invalid/*/*', {
     eager: true,
     import: 'default',
     query: '?raw',
@@ -93,7 +93,7 @@ describe('muss corpus: valid', () => {
     expect(printWork(r.work, ALL)).toBe(expected)
     expect(r.warnings.map(corpusLine)).toEqual(lines(VALID.get(`${name}.expected`) ?? ''))
     await expect(factsOf(VALID.get(`${name}.muss`)!)).toMatchFileSnapshot(
-      `../../corpus/valid/${name}.facts.json`,
+      `../../../corpus/valid/${name}.facts.json`,
     )
     // W6: the canonical text reads back to the same model and prints itself.
     const again = parseWork(expected!, ALL)
@@ -121,7 +121,7 @@ describe('muss corpus: invalid (one defect per file)', () => {
 })
 
 const ALGEBRA = strip(
-  import.meta.glob<string>('../../corpus/algebra/*', {
+  import.meta.glob<string>('../../../corpus/algebra/*', {
     eager: true,
     import: 'default',
     query: '?raw',
@@ -158,7 +158,7 @@ describe('muss corpus: algebra', () => {
 })
 
 const CODES_JSON = Object.values(
-  import.meta.glob<{ format: number; codes: unknown[] }>('../../spec/codes.json', {
+  import.meta.glob<{ format: number; codes: unknown[] }>('../../../spec/codes.json', {
     eager: true,
     import: 'default',
   }),
