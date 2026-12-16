@@ -1308,3 +1308,193 @@ fn the_corpus_dir_is_there() {
     let p: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/valid");
     assert!(p.is_dir());
 }
+
+// ---------- bar lines ----------
+
+fn six() -> SongTrack {
+    SongTrack {
+        family: "fretted".into(),
+        tuning: (0..6)
+            .map(|_| mussformat::song::values::parse_pitch("E2").unwrap())
+            .collect(),
+        ..SongTrack::default()
+    }
+}
+
+fn read_bar(text: &str) -> (Option<SongBar>, Vec<String>) {
+    let track = six();
+    let ctx = BarReadContext {
+        line: 1,
+        meter: Meter::new(4, 4),
+        family: &mussformat::FRETTED,
+        track: &track,
+        voices: None,
+    };
+    let mut issues = Vec::new();
+    let bar = parse_bar(text, &ctx, &mut issues).map(|p| p.bar);
+    (bar, issues.iter().map(SongIssue::line_text).collect())
+}
+
+fn tab(string: u32, fret: u32) -> mussformat::TabNote {
+    mussformat::TabNote {
+        string,
+        fret,
+        ..mussformat::TabNote::default()
+    }
+}
+
+#[test]
+fn reads_a_tab_bar_durations_hold_notes_sorted_bass_first_chords_on_beats() {
+    let (bar, issues) =
+        read_bar("|: [Am] :8 (0.1 2.4){bu su} r [N.C.] :4. 3.6{t} & :1 0.5 :|x3 # done");
+    assert!(issues.is_empty(), "{issues:?}");
+    let bar = bar.unwrap();
+    assert!(bar.repeat_start);
+    assert_eq!(bar.repeat_end, Some(3));
+    let chords: Vec<(i64, bool)> = bar
+        .chords
+        .iter()
+        .map(|c| (c.at, c.chord.is_some()))
+        .collect();
+    assert_eq!(chords, [(0, true), (960, false)]);
+    let mut first = SongBeat::new(
+        480,
+        vec![WorkNote::Tab(tab(2, 2)), WorkNote::Tab(tab(5, 0))],
+    );
+    first.brush = Some(mussformat::Direction::Up);
+    first.pick = Some(mussformat::Direction::Up);
+    let mut tied = tab(0, 3);
+    tied.tie = true;
+    assert_eq!(
+        bar.voices,
+        [
+            vec![
+                first,
+                SongBeat::new(480, vec![]),
+                SongBeat::new(1440, vec![WorkNote::Tab(tied)])
+            ],
+            vec![SongBeat::new(3840, vec![WorkNote::Tab(tab(1, 0))])],
+        ]
+    );
+}
+
+#[test]
+fn reads_a_chart_bar_and_attributes() {
+    let at = |text: &str| -> Vec<i64> {
+        read_bar(text)
+            .0
+            .unwrap()
+            .chords
+            .iter()
+            .map(|c| c.at)
+            .collect()
+    };
+    assert_eq!(at("| [D] - [D/F#] -"), [0, 1920]);
+    assert_eq!(at("| meter=6/8 [D] [G] -"), [0, 960]);
+    assert_eq!(read_bar("| -").0, Some(SongBar::default()));
+    let (bar, issues) = read_bar("| ending=1,3 meter=3/4 tempo=90 strum=DDU swing=0.6 cue=up [A]");
+    let bar = bar.unwrap();
+    assert_eq!(bar.ending, [1, 3]);
+    assert_eq!(bar.meter, Some(Meter::new(3, 4)));
+    assert_eq!(
+        (bar.tempo, bar.strum.as_deref(), bar.swing),
+        (Some(90), Some("DDU"), Some(0.6))
+    );
+    assert_eq!(bar.extra.get("cue").map(String::as_str), Some("up"));
+    assert_eq!(issues, ["1:53:3 warning unknown-attribute key=cue"]);
+    // A broken context is no panic: a meter that has no ticks gives an empty grid.
+    let track = six();
+    let ctx = BarReadContext {
+        line: 1,
+        meter: Meter::new(0, 4),
+        family: &mussformat::FRETTED,
+        track: &track,
+        voices: None,
+    };
+    let _ = parse_bar("| [A]", &ctx, &mut Vec::new());
+}
+
+#[test]
+fn hints_for_frequent_slips_and_the_place_of_a_chord_error() {
+    let hints = |bar: &str| -> Vec<(&'static str, Option<String>)> {
+        let body = format!("section a\n{bar}");
+        issues_of(&song_text(Parts {
+            body: Some(&body),
+            ..Parts::default()
+        }))
+        .into_iter()
+        .map(|i| (i.code.as_str(), i.hint))
+        .collect()
+    };
+    let h = |s: &str| Some(String::from(s));
+    assert_eq!(hints("| :1 X.6"), [("unexpected-char", h("x"))]);
+    assert_eq!(hints("| :4 0.6 0.6 0.6 R"), [("unexpected-char", h("r"))]);
+    assert_eq!(hints("| 0.6"), [("missing-duration", h(":8"))]);
+    assert_eq!(hints("| :1 0.6{p}"), [("unknown-effect", h("h"))]);
+    assert_eq!(hints("| :1 0.6{pmm}"), [("unknown-effect", h("pm"))]);
+    assert_eq!(hints("| :1 0.6{pmmmm}"), [("unknown-effect", None)]);
+    assert_eq!(hints("| :1 0.6{lrr}"), [("unknown-effect", h("lr"))]);
+    assert_eq!(hints("| :1 0.6{ht}"), [("unknown-effect", None)]);
+    assert_eq!(
+        lines_of(&song_text(Parts {
+            body: Some("section a\n| [Cxyz] :1 0.6"),
+            ..Parts::default()
+        })),
+        ["21:5:3 error bad-chord reason=unknown-quality"]
+    );
+    assert_eq!(
+        bar_codes(&["| :1 0.6{", "| :1 0.6 :|x99"]),
+        ["unclosed-effects", "bad-repeat-count"]
+    );
+}
+
+#[test]
+fn prints_chart_slots_at_the_coarsest_grid_and_beats() {
+    let track = six();
+    let ctx = BarPrintContext {
+        family: &mussformat::FRETTED,
+        track: &track,
+    };
+    let am = mussformat::parse_chord("Am", &mussformat::INTL).unwrap();
+    let chart = |chords: Vec<mussformat::ChordMark>, meter: Meter| {
+        print_bar(
+            &SongBar {
+                chords,
+                ..SongBar::default()
+            },
+            &ctx,
+            meter,
+        )
+    };
+    let mark = |at: i64, chord| mussformat::ChordMark { at, chord };
+    assert_eq!(chart(vec![mark(0, Some(am))], Meter::new(4, 4)), "| [Am]");
+    assert_eq!(
+        chart(vec![mark(2880, None)], Meter::new(4, 4)),
+        "| - - - [N.C.]"
+    );
+    assert_eq!(chart(vec![], Meter::new(3, 4)), "| -");
+    let beat = |notes: Vec<mussformat::TabNote>, brush| {
+        let mut b = SongBeat::new(960, notes.into_iter().map(WorkNote::Tab).collect());
+        b.brush = brush;
+        mussformat::song::bar::print_beat(&b, &ctx)
+    };
+    assert_eq!(beat(vec![], None), "r");
+    let mut dead = tab(0, 0);
+    dead.dead = true;
+    assert_eq!(
+        beat(vec![dead.clone()], Some(mussformat::Direction::Down)),
+        "x.6{bd}"
+    );
+    dead.fret = 5;
+    assert_eq!(beat(vec![dead, tab(1, 7)], None), "(5.6{x} 7.5)");
+    let text = song_text(Parts {
+        body: Some("section a\n| :8 0.6{b 0.5} 0.6{br 4} :4 0.6 :2 0.6{zz 1.25}"),
+        ..Parts::default()
+    });
+    assert_eq!(codes_of(&text), ["unknown-effect"]);
+    let printed = print(&read(&text));
+    assert!(
+        printed.contains("| :8 0.6{b 0.5} 0.6{br 4} :4 0.6 :2 0.6{zz 1.25}\n"),
+        "{printed}"
+    );
+}
