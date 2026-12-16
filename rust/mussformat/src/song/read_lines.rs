@@ -474,6 +474,7 @@ pub fn form_ids(
 /// A bar and the form line have no quoted text (`quotes: false`).
 pub fn trailing_comment(raw: &str, from: usize, end: usize, quotes: bool) -> Option<&str> {
     let b = raw.as_bytes();
+    let end = end.min(b.len());
     let mut quoted = false;
     let mut k = from;
     while k < end {

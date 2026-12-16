@@ -10,7 +10,7 @@
 //! **Invariants** (the parser guarantees them; code that builds a document keeps them): strings are
 //! trimmed, non-empty, without control characters; ids are slugs; notes of a beat are in family order
 //! and distinct; effects are in the canonical order; chord marks are sorted by `at`, distinct and
-//! inside the bar; durations are from [`ALLOWED_DURATIONS`](crate::ALLOWED_DURATIONS); optional
+//! inside the bar; durations are from [`allowed_durations`](crate::allowed_durations); optional
 //! flags are `false` when absent; empty lists and maps mean absent. [`check_song`](crate::check_song)
 //! holds the musical rules.
 //!

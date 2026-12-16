@@ -50,12 +50,13 @@ pub fn arrangement(work: &WorkDoc, id: &str) -> Option<SongDoc> {
         .sections
         .iter()
         .map(|rs| {
+            // The nearest arrangement that writes the id, and its FIRST section of it (a duplicate id
+            // in the root takes the first one's content, as the reference does).
             let own = chain
                 .iter()
-                .enumerate()
-                .find_map(|(k, a)| a.sections.iter().find(|s| s.id == rs.id).map(|s| (k, s)));
+                .find_map(|a| a.sections.iter().find(|s| s.id == rs.id));
             match own {
-                Some((k, own)) if k + 1 < chain.len() => {
+                Some(own) if !core::ptr::eq(own, rs) => {
                     // A written section of a follower: name, role and swing (skeleton) are the
                     // leader's.
                     SongSection {
