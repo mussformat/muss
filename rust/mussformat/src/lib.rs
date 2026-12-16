@@ -3,6 +3,10 @@
 //!
 //! A port of the TypeScript reference reader; both pass the conformance corpus of the repository.
 //!
+//! The reader of a work: [`parse_work`] reads a text into a [`WorkDoc`] (or every issue, as data),
+//! [`print_work`] prints its canonical text, [`arrangement`] projects one arrangement to a
+//! [`SongDoc`], [`work_hashes`] and [`skeleton_rev`] give the facts every reader agrees on.
+//!
 //! The music model and the theory it needs: pitches, keys, chords in INTL, meters, tempo, ticks,
 //! music as an algebra and strum patterns. The step of a strum pattern is [`PatternStep`], apart
 //! from a pitch's [`Step`].
@@ -16,12 +20,9 @@ pub mod fretted;
 mod js;
 pub mod music;
 pub mod patterns;
+pub mod song;
 pub mod theory;
 pub mod time;
-
-// NFC normalization arrives with the reader; until then the optional dependency is only declared.
-#[cfg(feature = "nfc")]
-use unicode_normalization as _;
 
 /// The version of the format this crate reads: the header line `muss 1`.
 pub const FORMAT: u32 = 1;
@@ -86,3 +87,55 @@ pub use patterns::pendulum::{
 };
 
 pub use fretted::stroke::{Direction, StringTarget, Stroke};
+
+pub use song::types::{
+    Arrangement, ChordMark, CommentMap, DYNAMICS, Dynamic, Extra, HAIRPINS, Hairpin, KeyChange,
+    KeyNote, LyricLine, LyricsLayer, OpaqueNote, SECTION_ROLES, SONG_FORMAT, SONG_LIMITS,
+    SectionOrigin, SongBar, SongBeat, SongComments, SongDoc, SongExtraBlock, SongLevel, SongLimits,
+    SongMeta, SongNotation, SongRef, SongReview, SongSection, SongStatus, SongTrack,
+    TAB_EFFECT_ORDER, TabEffect, TabNote, WORK_LIMITS, WorkDoc, WorkEnd, WorkLimits, WorkMeta,
+    WorkNote, WorkSignature,
+};
+
+pub use song::codes::{
+    ArgValue, SONG_ISSUE_CODES, SongIssue, SongIssueArgs, SongIssueCode, SongPhase, SongResult,
+    SongSeverity, by_code_point, compare_issues,
+};
+
+pub use song::durations::{DurationSpelling, allowed_durations, duration_spelling, print_duration};
+
+pub use song::check::{FormPlace, SongPath, SongProblem, check_song};
+
+pub use song::describe::describe_issue;
+
+pub use song::timeline::{
+    BarContext, PlayStep, PlayedBar, RepeatGroup, SectionSpan, SongTimeline, TimelineError,
+    bar_contexts, played_bar_at, repeat_groups, song_timeline, to_doc_tick, to_perf_ticks, unroll,
+};
+
+pub use song::parse_work::{
+    Normalizer, ParsedWork, WorkHashes, WorkParseOptions, WorkResult, parse_work, with_hashes,
+    work_hashes,
+};
+
+pub use song::print_work::{PrintOptions as WorkPrintOptions, print_work};
+
+pub use song::project::{arrangement, chain_of, embed, skeleton_rev};
+
+pub use song::read::{DEFAULT_FAMILIES, FamilyRegistry, WorkSource};
+
+pub use song::family::{NoteStrength, OpaqueFamily, SongFamily};
+
+pub use song::families::core::CORE_FAMILIES;
+
+pub use song::families::fretted::FRETTED;
+
+pub use song::families::fretted_pitch::pitch_of;
+
+pub use song::families::keyboard::{KEYBOARD, key_pitch_of};
+
+pub use song::extension::{
+    ExtensionData, ExtensionFault, decode_base64, extension_data, extension_fault,
+};
+
+pub use song::sha256::sha256;

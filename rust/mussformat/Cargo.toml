@@ -29,6 +29,7 @@ serde = { version = "1", default-features = false, features = ["alloc", "derive"
 
 [dev-dependencies]
 proptest = "1"
+serde_json = "1"
 
 [[bin]]
 name = "muss"

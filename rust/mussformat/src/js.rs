@@ -25,6 +25,40 @@ pub(crate) fn trim(text: &str) -> &str {
     text.trim_matches(is_js_whitespace)
 }
 
+/// `String.prototype.trimEnd`.
+pub(crate) fn trim_end(text: &str) -> &str {
+    text.trim_end_matches(is_js_whitespace)
+}
+
+/// `String(x)` of a number: the shortest decimal that reads back to `x`, an exponent below 1e-6
+/// and from 1e21 on (`1e-7`, `1e+21`), `NaN`, `Infinity`.
+pub(crate) fn number(x: f64) -> alloc::string::String {
+    use alloc::format;
+    if x.is_nan() {
+        return "NaN".into();
+    }
+    if x.is_infinite() {
+        return if x > 0.0 {
+            "Infinity".into()
+        } else {
+            "-Infinity".into()
+        };
+    }
+    if x == 0.0 {
+        return "0".into();
+    }
+    let abs = x.abs();
+    if (1e-6..1e21).contains(&abs) {
+        // Rust prints the shortest round-trip digits without an exponent, as JavaScript does here.
+        return format!("{x}");
+    }
+    let e = format!("{x:e}");
+    match e.split_once('e') {
+        Some((mantissa, exp)) if !exp.starts_with('-') => format!("{mantissa}e+{exp}"),
+        _ => e,
+    }
+}
+
 /// The length of `text` in UTF-16 code units (`String.prototype.length`).
 pub(crate) fn utf16_len(text: &str) -> usize {
     text.chars().map(char::len_utf16).sum()
@@ -146,6 +180,27 @@ mod tests {
         assert!(floor(-0.0).is_sign_negative());
         assert!(floor(f64::NAN).is_nan());
         assert_eq!(floor(f64::NEG_INFINITY), f64::NEG_INFINITY);
+    }
+
+    #[test]
+    fn numbers_print_like_javascript() {
+        for (x, s) in [
+            (0.5, "0.5"),
+            (1.0, "1"),
+            (0.67, "0.67"),
+            (0.000001, "0.000001"),
+            (1e-7, "1e-7"),
+            (1.5e-7, "1.5e-7"),
+            (1e21, "1e+21"),
+            (123456789012345680000.0, "123456789012345680000"),
+            (-2.5, "-2.5"),
+            (-0.0, "0"),
+            (999.999, "999.999"),
+        ] {
+            assert_eq!(number(x), s, "{x}");
+        }
+        assert_eq!(number(f64::NAN), "NaN");
+        assert_eq!(number(f64::INFINITY), "Infinity");
     }
 
     #[test]
