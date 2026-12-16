@@ -1,0 +1,67 @@
+muss 1
+
+meta
+  id: ode-to-joy
+  title: Ode to Joy
+  composer: Ludwig van Beethoven
+  license: CC-BY-4.0
+  source: Symphony No. 9, Op. 125, finale (1824), public domain; own arrangement, 2026
+  tempo: 100
+  meter: 4/4
+  key: D major
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 24
+
+arrangement melody "Melody"
+  track: guitar
+  level: 1
+  hash: sha256-38b161bdebc3d1468bf09c5d77031371e582cf74e0ca77ac861d21c2c472bb65
+section theme "Theme" role=theme
+| :4 2.1 2.1 3.1 5.1
+| :4 5.1 3.1 2.1 0.1
+form theme
+
+arrangement bass "Melody and bass"
+  track: guitar
+  level: 2
+  follows: melody
+  hash: sha256-f4260e71b9f51e75a3f8bf2ecadca7c88f3b7580279e713fb2d3b0d2eb8f8215
+section theme
+| [D] :4 2.1 2.1 3.1 5.1 & :1 0.4
+| [A] :4 5.1 3.1 2.1 0.1 & :1 0.5
+
+arrangement chords "Melody in chords"
+  track: guitar
+  level: 3
+  follows: melody
+  hash: sha256-25d6c79d553c4cdf762a1aed567351ab78005c0d18deb9e7989d84d70d64c0c4
+section theme
+| [D] :4 (0.4 2.3 2.1) 2.1 (0.4 2.3 3.1) 5.1
+| [A] :4 (0.5 2.4 5.1) 3.1 (0.5 2.4 2.1) 0.1
+
+arrangement full "Full"
+  track: guitar
+  level: 4
+  follows: melody
+  hash: sha256-5627405df4e603b4175591c793c0630efd3145b9d7c1ac0b92d091df7d5e9ccc
+section theme
+| [D] :4 2.1 2.1 3.1 5.1 & :8 0.4 2.3 3.2 2.3 0.4 2.3 3.2 2.3
+| [A] :4 5.1 3.1 2.1 0.1 & :8 0.5 2.4 2.3 2.4 0.5 2.4 2.3 2.4
+
+arrangement strum "Chords"
+  track: guitar
+  notation: chart
+  level: 1
+  follows: melody
+  hash: sha256-4a50430f5effcda05e324985474be750773dbc6a72a5d98c86ea9c3663cfda8d
+section theme strum=>D-DU>D-DU
+| [D]
+| [A]
+
+end
+  hash: sha256-283100991ad22d062b3f338d41ca66dcbb2ed6560f49b41d0f96597701265e46

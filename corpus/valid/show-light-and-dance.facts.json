@@ -1,0 +1,20 @@
+{
+  "arrangements": [
+    {
+      "id": "tab",
+      "rev": "9828ecd893578421",
+      "hash": "sha256-45ed2487dad03fa7f51cb18592539e9b5a37614895fface0bb6cac33e9870725"
+    },
+    {
+      "id": "light",
+      "rev": "9828ecd893578421",
+      "hash": "sha256-608029463f18aadf35df83e3fc26eb2613d02e7a06bcfbf6899773d01b7e7245"
+    },
+    {
+      "id": "steps",
+      "rev": "9828ecd893578421",
+      "hash": "sha256-4f0c8c35cb29c782402713688f2fc7a3f8b4dbf195660ce01c093faf8808b9f7"
+    }
+  ],
+  "hash": "sha256-6702355f5f672ae5a7676c840235093f527ad9c3aada4fc0844688b418509976"
+}

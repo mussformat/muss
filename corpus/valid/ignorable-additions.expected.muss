@@ -1,0 +1,33 @@
+muss 1
+
+meta
+  id: ignorable-additions
+  title: Things of a newer minor revision
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 100
+  meter: 4/4
+  album: Test Pieces
+  difficulty-x: 3
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+  gauge: 10-46
+
+words verse-1
+  Here are the words
+  | even a bar line is kept
+
+chords-x
+  Am x02210
+
+arrangement tab
+  track: guitar
+section a "A" role=refrain loud mood=calm
+| cue=up :4 0.6{tap} 0.6{zz 3 1.5} 0.6{p} 0.6{pmm}
+form a

@@ -1,0 +1,37 @@
+muss 1
+
+meta
+  id: basic-rock-beat
+  title: Basic Rock Beat
+  composer: Example Composer
+  license: CC0-1.0
+  source: own exercise, 2026
+  tempo: 90
+  meter: 4/4
+
+track drums
+  family: percussion
+  instrument: drum-kit
+  voices: hands feet
+  kit: gm
+
+arrangement quarters "Quarters"
+  track: drums
+  level: 1
+  hash: sha256-34dcf211e715f47fe3067a042fac29ae8b56854920e1689030241a328c96ce9e
+section groove "Groove" role=riff
+|: hands: :4 hh (hh sn) hh (hh sn) & feet: :4 bd r bd r :|x4
+| hands: :4 cr r :2 r & feet: :4 bd r :2 r
+form groove
+
+arrangement eighths "Eighths"
+  track: drums
+  level: 2
+  follows: quarters
+  hash: sha256-112252c4d211d3987bc9af50f31fdfb3eb12bc045f387d95a9788e553fafda01
+section groove
+|: hands: :8 hh hh (hh sn{ac}) hh hh hh (hh sn{ac}) ho & feet: :4 bd r :8 bd bd :4 r :|x4
+| hands: :4 cr r :2 r & feet: :4 bd r :2 r
+
+end
+  hash: sha256-52823c19bcd383a2bd81b9ba34be5e4b7b8dd80bbb0fa3e80a636a2a9d7b5e03

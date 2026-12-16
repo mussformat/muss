@@ -1,0 +1,24 @@
+muss 1
+
+meta
+  id: limits-at-the-edge
+  title: Limits at the edge
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 400
+  meter: 64/32
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 36
+
+arrangement tab
+  track: guitar
+section a
+| tempo=20 :1 0.6 0.6 & :1 0.5 0.5 & :1 0.4 0.4 & :1 36.3{g} 36.3{t} :|x15
+
+form a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a

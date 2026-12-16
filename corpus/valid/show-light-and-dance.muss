@@ -1,0 +1,61 @@
+muss 1
+
+meta
+  id: night-signal
+  title: Night Signal
+  composer: Example Composer
+  license: CC0-1.0
+  source: own exercise, 2026
+  tempo: 120
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+
+track stage
+  family: light
+  instrument: generic-rig
+  voices: look atmo
+
+track moves
+  family: dance
+  instrument: couple
+  voices: lead follow
+  counts: 8
+
+arrangement tab "Riff"
+  track: guitar
+  level: 1
+section verse "Verse" role=verse
+|: :4 0.5 2.4 2.3 2.4 :|x2
+| :2 3.6 2.4
+| :1 (3.6 2.5 0.4)
+section chorus "Chorus" role=chorus
+| :1 (0.5 2.4 2.3)
+| :1 (3.6 2.5 0.4)
+form verse chorus
+
+arrangement light "Light"
+  track: stage
+  follows: tab
+section verse
+|: look: :1 night{fade} & atmo: :1 haze{dim 30} :|x2
+| look: :2 night :2 amber{fade}
+| look: :1 amber{t}
+section chorus
+| look: :4 hit :4 r :2 chorus & atmo: :2 r :2 fog{dim 60}
+| look: :1 blackout{fade}
+
+arrangement steps "Steps"
+  track: moves
+  level: 1
+  follows: tab
+section verse
+|: lead: :2 walk-fwd :4 check-fwd back-step & follow: :2 walk-back :4 check-back fwd-step :|x2
+| lead: :2 side-close side-close
+| lead: :1 turn{face 3}
+section chorus
+| lead: :4 step-r step-l :2 point-r{gold}
+| lead: :1 pose & follow: :1 pose

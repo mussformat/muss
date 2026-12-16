@@ -1,0 +1,22 @@
+muss 1
+
+meta
+  id: keyboard-techniques
+  title: Every keyboard technique
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test, 2026
+  tempo: 100
+  meter: 4/4
+
+track piano
+  family: keyboard
+  instrument: synth-wide
+  voices: rh rh2 lh lh2
+
+arrangement keys
+  track: piano
+section a
+| rh: :4 E4{f 1} D#4{st} (B#3 E4 G4){roll} Cb5{g} & rh2: :2 G3 :4 G3 G3{t} & lh: :1 C2{ped} & lh2: :2 Fbb2 Bb1
+| rh: :2 C-1 C-1{t f 5} & lh: :1 r
+form a

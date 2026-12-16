@@ -1,0 +1,2 @@
+# The corpus is byte for byte: CR LF, a BOM and lone CRs are part of some cases.
+corpus/** -text

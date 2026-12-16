@@ -1,0 +1,27 @@
+muss 1
+
+meta
+  id: case
+  title: Case
+  composer: Traditional
+  license: CC0-1.0
+  source: own
+  tempo: 100
+  meter: 4/4
+  key: A minor
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 24
+
+arrangement tab
+  track: guitar
+section a
+| dyn=p hairpin=cresc :4 0.6{acc} 0.6 0.6 0.6{vel 96}
+| key=C-major dyn=f :1 0.5
+| hairpin=dim :1 0.4{g acc}
+| dyn=pp :1 0.6
+form a

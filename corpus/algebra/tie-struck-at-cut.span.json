@@ -1,0 +1,5 @@
+{
+  "from": { "at": 0, "bar": 1, "pass": 1 },
+  "to": { "at": 1, "bar": 1, "pass": 1 },
+  "ref": { "song": "tie-struck-at-cut", "rev": "ab", "arrangement": "tab" }
+}

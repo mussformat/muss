@@ -1,0 +1,32 @@
+muss 1
+
+meta
+  id: chart-no-chord-and-slots
+  title: Chart with N.C. and slots
+  artist: Example Artist
+  license: CC-BY-4.0
+  source: own test chart, 2026
+  tempo: 96
+  meter: 4/4
+  key: F# minor
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 2
+  frets: 20
+
+arrangement chart
+  track: guitar
+  notation: chart
+section verse "Verse" role=verse strum=D-DU-UDU swing=0.67
+| [F#m] - [C♯m7] -
+| [Dmaj7] [E7sus4]
+| - - [N.C.] -
+| strum=>DDDD [Bm7b5]
+| meter=3/4 strum=DDU [A] - -
+| [Esus] [C+] [Cø7]
+| meter=4/4 strum=pimamima swing=0.5 [D6/9] - [Dm(maj7)] -
+
+form verse verse

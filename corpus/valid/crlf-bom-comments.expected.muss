@@ -1,0 +1,26 @@
+muss 1
+
+# A comment line before meta.
+meta
+  id: crlf-bom-comments
+  title: Spacing, tabs, CR LF and a BOM
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026 # the hash is part of the value
+  tempo: 100
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 24
+
+# capo and frets are absent: 0 and 24
+arrangement tab
+  track: guitar
+section a "A \"quoted\" name \\ with a backslash"
+| :4 0.6 0.6 0.6 0.6 # trailing comment
+|: :8/3 0.6 0.6 0.6 0.6 0.6 0.6 :2 0.6 :| # comment after a repeat
+form a a # comment

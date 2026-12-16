@@ -1,0 +1,21 @@
+muss 1
+
+meta
+  id: b-sharp-and-c
+  title: B sharp and C
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test, 2026
+  tempo: 100
+  meter: 4/4
+
+track piano
+  family: keyboard
+  instrument: piano-88
+  voices: rh lh
+
+arrangement keys
+  track: piano
+section a
+| rh: :1 (B#3 C4) & lh: :1 C3
+form a

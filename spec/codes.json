@@ -1,0 +1,1213 @@
+{
+  "format": 1,
+  "codes": [
+    {
+      "code": "too-large",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["bytes", "limit"],
+      "description": "the text is larger than the limit",
+      "since": 1
+    },
+    {
+      "code": "unsupported-version",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["file", "reader"],
+      "description": "the file needs a newer reader",
+      "since": 1
+    },
+    {
+      "code": "line-too-long",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["length", "limit"],
+      "description": "the line is longer than the limit",
+      "since": 1
+    },
+    {
+      "code": "control-char",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["code"],
+      "description": "a control character (only TAB is allowed)",
+      "since": 1
+    },
+    {
+      "code": "block-order",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["block"],
+      "description": "blocks go in the order meta, track…, lyrics…, arrangement…, signature, end",
+      "since": 1
+    },
+    {
+      "code": "duplicate-block",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["block"],
+      "description": "the block is written twice",
+      "since": 1
+    },
+    {
+      "code": "missing-block",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["block"],
+      "description": "a mandatory block is missing",
+      "since": 1
+    },
+    {
+      "code": "misspelled-block",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a misspelled block keyword",
+      "since": 1
+    },
+    {
+      "code": "unknown-block",
+      "severity": "warning",
+      "phase": "syntax",
+      "args": ["block"],
+      "description": "unknown block (kept)",
+      "since": 1
+    },
+    {
+      "code": "unexpected-line",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "this line belongs to no block",
+      "since": 1
+    },
+    {
+      "code": "unexpected-text",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "unexpected text after the keyword",
+      "since": 1
+    },
+    {
+      "code": "bar-outside-section",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a bar line outside a section",
+      "since": 1
+    },
+    {
+      "code": "bad-key-line",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "a key line needs a colon: `key: value`",
+      "since": 1
+    },
+    {
+      "code": "duplicate-key",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "the key is written twice",
+      "since": 1
+    },
+    {
+      "code": "empty-value",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "the value is empty",
+      "since": 1
+    },
+    {
+      "code": "missing-meta",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "a mandatory meta key is missing",
+      "since": 1
+    },
+    {
+      "code": "unknown-meta",
+      "severity": "warning",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "unknown meta key (kept)",
+      "since": 1
+    },
+    {
+      "code": "bad-id",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "an id is lower-case letters and digits with single hyphens",
+      "since": 1
+    },
+    {
+      "code": "bad-tempo",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "tempo is whole quarter notes per minute, 20–400",
+      "since": 1
+    },
+    {
+      "code": "bad-meter",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "meter is `num/den`, num 1–64, den 1, 2, 4, 8, 16 or 32",
+      "since": 1
+    },
+    {
+      "code": "bad-key",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "key is a tonic and a mode: `A minor`, `F# major`",
+      "since": 1
+    },
+    {
+      "code": "bad-status",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "status is `draft` or `published`",
+      "since": 1
+    },
+    {
+      "code": "bad-level",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "level is a whole number, 1–255",
+      "since": 1
+    },
+    {
+      "code": "bad-origin",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "origin is `SONG~ARR@REV` (meta) or `SONG~ARR@REV:SECTION#OCC/BAR[*PASS][+TICK]` (section)",
+      "since": 1
+    },
+    {
+      "code": "missing-track-key",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "a mandatory track key is missing",
+      "since": 1
+    },
+    {
+      "code": "unknown-track-key",
+      "severity": "warning",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "unknown track key (kept)",
+      "since": 1
+    },
+    {
+      "code": "bad-pitch",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a pitch is a step, accidentals and an octave: `E2`, `F#3`",
+      "since": 1
+    },
+    {
+      "code": "bad-tuning",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["strings"],
+      "description": "a tuning has 2–12 strings",
+      "since": 1
+    },
+    {
+      "code": "bad-capo",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["max"],
+      "description": "capo is a whole number of frets",
+      "since": 1
+    },
+    {
+      "code": "bad-frets",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["max"],
+      "description": "frets is a whole number",
+      "since": 1
+    },
+    {
+      "code": "bad-section-header",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a section line is `section ID [\"Name\"] {attr}`",
+      "since": 1
+    },
+    {
+      "code": "unknown-attribute",
+      "severity": "warning",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "unknown attribute (kept)",
+      "since": 1
+    },
+    {
+      "code": "misplaced-attribute",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "the attribute belongs to the other line (section or bar)",
+      "since": 1
+    },
+    {
+      "code": "duplicate-attribute",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "the attribute is written twice",
+      "since": 1
+    },
+    {
+      "code": "unknown-role",
+      "severity": "warning",
+      "phase": "syntax",
+      "args": ["role"],
+      "description": "unknown section role (kept)",
+      "since": 1
+    },
+    {
+      "code": "bad-swing",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "swing is the share of the pair, 0.5–0.75",
+      "since": 1
+    },
+    {
+      "code": "empty-section",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["section"],
+      "description": "a section without bars",
+      "since": 1
+    },
+    {
+      "code": "empty-form",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "the form lists no sections",
+      "since": 1
+    },
+    {
+      "code": "form-too-long",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["entries", "limit"],
+      "description": "the form has more entries than the limit",
+      "since": 1
+    },
+    {
+      "code": "unexpected-char",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "unexpected character",
+      "since": 1
+    },
+    {
+      "code": "bar-separator-in-line",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a second bar on the same line — one bar per line",
+      "since": 1
+    },
+    {
+      "code": "after-repeat-end",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "nothing but a comment may follow `:|`",
+      "since": 1
+    },
+    {
+      "code": "bad-repeat-count",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["limit"],
+      "description": "a repeat plays 2 to the limit times",
+      "since": 1
+    },
+    {
+      "code": "attribute-after-content",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "attributes come before the beats",
+      "since": 1
+    },
+    {
+      "code": "bad-ending",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "an ending lists passes in ascending order: `1,2`",
+      "since": 1
+    },
+    {
+      "code": "bad-duration",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a duration is `:1` … `:64`, up to two dots",
+      "since": 1
+    },
+    {
+      "code": "bad-tuplet",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a tuplet is /3, /5, /6, /7 or /9",
+      "since": 1
+    },
+    {
+      "code": "uneven-tuplet",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "the tuplet is not a whole number of ticks (PPQ 960)",
+      "since": 1
+    },
+    {
+      "code": "missing-duration",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "the first beat of a voice needs a duration",
+      "since": 1
+    },
+    {
+      "code": "unclosed-chord",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a chord mark is `[symbol]` without blanks",
+      "since": 1
+    },
+    {
+      "code": "bad-chord",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["reason"],
+      "description": "not a chord symbol",
+      "since": 1
+    },
+    {
+      "code": "chord-without-beat",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a chord mark in a tab bar must precede a beat",
+      "since": 1
+    },
+    {
+      "code": "duplicate-chord",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "two chords on the same beat",
+      "since": 1
+    },
+    {
+      "code": "mixed-bar",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a bar has either beats or chart slots",
+      "since": 1
+    },
+    {
+      "code": "hold-in-tab-bar",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "`-` (hold) belongs to chart bars",
+      "since": 1
+    },
+    {
+      "code": "empty-voice",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a voice without beats",
+      "since": 1
+    },
+    {
+      "code": "too-many-voices",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["limit"],
+      "description": "more voices than the limit",
+      "since": 1
+    },
+    {
+      "code": "empty-bar",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a bar without beats or slots",
+      "since": 1
+    },
+    {
+      "code": "uneven-slots",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["slots", "ticks"],
+      "description": "the slots do not divide the bar into whole ticks",
+      "since": 1
+    },
+    {
+      "code": "bad-note",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a note is `fret.string`",
+      "since": 1
+    },
+    {
+      "code": "bad-fret",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["limit"],
+      "description": "a fret has at most two digits",
+      "since": 1
+    },
+    {
+      "code": "no-such-string",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["string", "strings"],
+      "description": "no such string on this track",
+      "since": 1
+    },
+    {
+      "code": "string-twice",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["string"],
+      "description": "the same string twice in one beat",
+      "since": 1
+    },
+    {
+      "code": "unclosed-paren",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a chord beat opened with `(` is not closed",
+      "since": 1
+    },
+    {
+      "code": "empty-paren",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a chord beat without notes",
+      "since": 1
+    },
+    {
+      "code": "beat-effect-in-chord-note",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["effect"],
+      "description": "a beat effect goes after `)`",
+      "since": 1
+    },
+    {
+      "code": "note-effect-on-beat",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["effect"],
+      "description": "a note effect goes on the note inside `( )`",
+      "since": 1
+    },
+    {
+      "code": "duplicate-effect",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["effect"],
+      "description": "the effect is written twice",
+      "since": 1
+    },
+    {
+      "code": "bad-bend",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a bend is 0.5–4 semitones in halves: `b 1`",
+      "since": 1
+    },
+    {
+      "code": "unclosed-effects",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "effects opened with `{` are not closed",
+      "since": 1
+    },
+    {
+      "code": "empty-effects",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "empty effects `{}`",
+      "since": 1
+    },
+    {
+      "code": "bad-effect",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["effect"],
+      "description": "an effect is a name and numbers: `b 1.5`",
+      "since": 1
+    },
+    {
+      "code": "unknown-effect",
+      "severity": "warning",
+      "phase": "syntax",
+      "args": ["effect"],
+      "description": "unknown effect (kept)",
+      "since": 1
+    },
+    {
+      "code": "bad-bar-length",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["actual", "expected"],
+      "description": "the voice does not fill the bar",
+      "since": 1
+    },
+    {
+      "code": "fret-out-of-range",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["capo", "fret", "frets"],
+      "description": "the fret is beyond the neck (capo included)",
+      "since": 1
+    },
+    {
+      "code": "capo-out-of-range",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["capo", "frets"],
+      "description": "the capo is beyond the neck",
+      "since": 1
+    },
+    {
+      "code": "tie-without-origin",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["fret", "string", "pitch"],
+      "description": "a tie without the same note in the previous beat (in play order)",
+      "since": 1
+    },
+    {
+      "code": "nested-repeat",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "repeats do not nest",
+      "since": 1
+    },
+    {
+      "code": "unclosed-repeat",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "`|:` without `:|`",
+      "since": 1
+    },
+    {
+      "code": "bad-endings",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["times"],
+      "description": "endings must cover passes 1…n once each",
+      "since": 1
+    },
+    {
+      "code": "last-ending-pass",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["pass"],
+      "description": "the ending after `:|` must include the last pass",
+      "since": 1
+    },
+    {
+      "code": "ending-outside-repeat",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "an ending without a repeat it belongs to",
+      "since": 1
+    },
+    {
+      "code": "bar-between-endings",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "a bar without an ending between endings",
+      "since": 1
+    },
+    {
+      "code": "ending-layout",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "one group of endings before `:|`, the last one after it",
+      "since": 1
+    },
+    {
+      "code": "incomplete-tuplet",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["tuplet"],
+      "description": "the tuplet group is not complete",
+      "since": 1
+    },
+    {
+      "code": "duplicate-section",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["section"],
+      "description": "two sections with the same id",
+      "since": 1
+    },
+    {
+      "code": "unknown-section",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["section"],
+      "description": "the form refers to a section that does not exist",
+      "since": 1
+    },
+    {
+      "code": "unused-section",
+      "severity": "warning",
+      "phase": "semantic",
+      "args": ["section"],
+      "description": "the section is not in the form",
+      "since": 1
+    },
+    {
+      "code": "beats-in-chart",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "a chart arrangement has no beats in its bars",
+      "since": 1
+    },
+    {
+      "code": "missing-beats",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "a tab bar needs beats",
+      "since": 1
+    },
+    {
+      "code": "strum-in-tab",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "`strum=` belongs to chart arrangements",
+      "since": 1
+    },
+    {
+      "code": "missing-strum",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "a chart bar needs a strum (on the section or an earlier bar)",
+      "since": 1
+    },
+    {
+      "code": "bad-strum",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["offset", "reason"],
+      "description": "the strum does not fit the bar",
+      "since": 1
+    },
+    {
+      "code": "against-pendulum",
+      "severity": "warning",
+      "phase": "semantic",
+      "args": ["expected", "offset"],
+      "description": "a strum against the pendulum of the hand",
+      "since": 1
+    },
+    {
+      "code": "chart-section-without-chord",
+      "severity": "error",
+      "phase": "semantic",
+      "args": [],
+      "description": "a chart section starts with a chord",
+      "since": 1
+    },
+    {
+      "code": "harmonic-off-node",
+      "severity": "warning",
+      "phase": "semantic",
+      "args": ["fret"],
+      "description": "no natural harmonic on this fret",
+      "since": 1
+    },
+    {
+      "code": "brush-on-single-note",
+      "severity": "warning",
+      "phase": "semantic",
+      "args": [],
+      "description": "a brush on one note",
+      "since": 1
+    },
+    {
+      "code": "song-too-long",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["bars", "limit"],
+      "description": "more played bars than the limit",
+      "since": 1
+    },
+    {
+      "code": "bad-header",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "the first line must be `muss <major version>`, as `muss 1`",
+      "since": 1
+    },
+    {
+      "code": "unsupported-feature",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["feature"],
+      "description": "`requires:` names a feature this reader does not know",
+      "since": 1
+    },
+    {
+      "code": "misplaced-key",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "the key is out of place: an arrangement key goes before its first section, the file hash into `end`",
+      "since": 1
+    },
+    {
+      "code": "missing-arrangement-key",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "a mandatory arrangement key is missing",
+      "since": 1
+    },
+    {
+      "code": "duplicate-arrangement",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["arrangement"],
+      "description": "two arrangements with the same id",
+      "since": 1
+    },
+    {
+      "code": "too-many-arrangements",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["limit"],
+      "description": "more arrangements than the limit",
+      "since": 1
+    },
+    {
+      "code": "too-many-tracks",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["limit"],
+      "description": "more tracks than the limit",
+      "since": 1
+    },
+    {
+      "code": "duplicate-track",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["track"],
+      "description": "two tracks with the same id",
+      "since": 1
+    },
+    {
+      "code": "follower-form",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "an arrangement that follows another has no form: it is inherited",
+      "since": 1
+    },
+    {
+      "code": "missing-form",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["arrangement"],
+      "description": "an arrangement without `follows` needs a form",
+      "since": 1
+    },
+    {
+      "code": "bad-notation",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "notation is `notes` or `chart`",
+      "since": 1
+    },
+    {
+      "code": "bad-level-scale",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "level-scale is a whole number, 1–255",
+      "since": 1
+    },
+    {
+      "code": "bad-review",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "review is `generated`, `reviewed` or `authored`",
+      "since": 1
+    },
+    {
+      "code": "bad-list-value",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key", "value"],
+      "description": "a value outside the closed list (or an `x-…` name)",
+      "since": 1
+    },
+    {
+      "code": "unknown-family",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["family"],
+      "description": "not a family: a misspelled family, an instrument named in its place, or not a name (the hint names the family)",
+      "since": 1
+    },
+    {
+      "code": "opaque-family",
+      "severity": "warning",
+      "phase": "syntax",
+      "args": ["family"],
+      "description": "this reader has no module for the family: its notes are kept as text",
+      "since": 1
+    },
+    {
+      "code": "unsupported-notation",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["family"],
+      "description": "`notation: chart` is not defined for this family",
+      "since": 1
+    },
+    {
+      "code": "bad-voices",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "voices are 1–4 distinct labels (keyboard: the hands rh lh rh2 lh2)",
+      "since": 1
+    },
+    {
+      "code": "missing-voice-label",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "the track declares voices: every voice starts with its label",
+      "since": 1
+    },
+    {
+      "code": "unexpected-voice-label",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["label"],
+      "description": "the track declares no voices",
+      "since": 1
+    },
+    {
+      "code": "unknown-voice",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["label"],
+      "description": "the label is not among the voices of the track",
+      "since": 1
+    },
+    {
+      "code": "duplicate-voice-label",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["label"],
+      "description": "the label is written twice in the bar",
+      "since": 1
+    },
+    {
+      "code": "misplaced-voice-label",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["label"],
+      "description": "the voice label goes first in its voice",
+      "since": 1
+    },
+    {
+      "code": "bad-hash",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a hash is `<algorithm>-<hex digits>`",
+      "since": 1
+    },
+    {
+      "code": "unsupported-hash",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["alg"],
+      "description": "a hash algorithm this reader does not know",
+      "since": 1
+    },
+    {
+      "code": "unsupported-signature",
+      "severity": "warning",
+      "phase": "syntax",
+      "args": ["alg"],
+      "description": "the signature is kept, not verified: the file reads as unsigned",
+      "since": 1
+    },
+    {
+      "code": "bad-extension-data",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["block"],
+      "description": "the data of an extension block is not the base64 its `encoding:` says",
+      "since": 1
+    },
+    {
+      "code": "extension-hash-mismatch",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["block", "expected", "actual"],
+      "description": "the `hash:` of an extension block does not match its data",
+      "since": 1
+    },
+    {
+      "code": "unknown-track",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["track"],
+      "description": "the arrangement names a track that does not exist",
+      "since": 1
+    },
+    {
+      "code": "unused-track",
+      "severity": "warning",
+      "phase": "semantic",
+      "args": ["track"],
+      "description": "no arrangement plays this track",
+      "since": 1
+    },
+    {
+      "code": "bad-follows",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["follows"],
+      "description": "`follows:` names an arrangement above this one",
+      "since": 1
+    },
+    {
+      "code": "skeleton-sections",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["section"],
+      "description": "a following arrangement has the sections of its leader, in their order",
+      "since": 1
+    },
+    {
+      "code": "skeleton-bars",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["section", "actual", "expected"],
+      "description": "the section has another number of bars than in the leader",
+      "since": 1
+    },
+    {
+      "code": "skeleton-frame",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["section", "bar", "attr"],
+      "description": "the frame of the bar differs from the leader",
+      "since": 1
+    },
+    {
+      "code": "inherit-mismatch",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["section"],
+      "description": "a skipped section is inherited only from the same track and notation",
+      "since": 1
+    },
+    {
+      "code": "level-above-scale",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["level", "scale"],
+      "description": "the level is above the scale of the file",
+      "since": 1
+    },
+    {
+      "code": "hash-mismatch",
+      "severity": "error",
+      "phase": "semantic",
+      "args": ["arrangement", "expected", "actual"],
+      "description": "the hash does not match the content",
+      "since": 1
+    },
+    {
+      "code": "pitch-out-of-range",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["pitch", "low", "high"],
+      "description": "keyboard: the pitch is outside the range of the instrument",
+      "since": 1
+    },
+    {
+      "code": "pitch-twice",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["pitch"],
+      "description": "keyboard: one pitch twice in a chord",
+      "since": 1
+    },
+    {
+      "code": "bad-finger",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["finger"],
+      "description": "a finger is 1–5 (keys)",
+      "since": 1
+    },
+    {
+      "code": "missing-lyrics-key",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["key"],
+      "description": "a mandatory key of a `lyrics` layer is missing: lang, license, source",
+      "since": 1
+    },
+    {
+      "code": "bad-lang",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "`lang` is not a BCP 47 language tag",
+      "since": 1
+    },
+    {
+      "code": "duplicate-lyrics",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["lyrics"],
+      "description": "two `lyrics` layers with the same id",
+      "since": 1
+    },
+    {
+      "code": "too-many-lyrics",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["limit"],
+      "description": "more `lyrics` layers than the limit",
+      "since": 1
+    },
+    {
+      "code": "bad-lyrics-of",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["of"],
+      "description": "`of:` names no layer above this one",
+      "since": 1
+    },
+    {
+      "code": "lyric-outside-bar",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a lyric line stands under a bar line or another lyric line",
+      "since": 1
+    },
+    {
+      "code": "unknown-lyrics",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["layer"],
+      "description": "the lyric line names no declared `lyrics` layer",
+      "since": 1
+    },
+    {
+      "code": "bad-lyric-tag",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a lyric line starts with a quote, a layer, a stanza or both, as `\"2` or `\"ru.2`",
+      "since": 1
+    },
+    {
+      "code": "bad-lyric-token",
+      "severity": "error",
+      "phase": "syntax",
+      "args": ["token"],
+      "description": "not a syllable or `_ * / //`; `:N` is reserved",
+      "since": 1
+    },
+    {
+      "code": "duplicate-lyric-line",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "the bar has this layer and stanza twice",
+      "since": 1
+    },
+    {
+      "code": "misplaced-header",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "a `muss` header line stands on line 1 only: several works in one text are a bundle",
+      "since": 1
+    },
+    {
+      "code": "content-after-end",
+      "severity": "error",
+      "phase": "syntax",
+      "args": [],
+      "description": "after the block `end` only blank lines and comments may follow",
+      "since": 1
+    },
+    {
+      "code": "not-nfc",
+      "severity": "warning",
+      "phase": "syntax",
+      "args": [],
+      "description": "the text is not in Unicode NFC: it is read, printed and hashed in NFC",
+      "since": 1
+    }
+  ]
+}

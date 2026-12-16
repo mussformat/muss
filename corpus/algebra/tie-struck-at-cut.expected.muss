@@ -1,0 +1,29 @@
+muss 1
+
+meta
+  id: tie-struck-at-cut
+  title: A tie cut off
+  composer: Example Composer
+  license: CC0-1.0
+  source: the conformance corpus
+  tempo: 90
+  meter: 4/4
+  origin: tie-struck-at-cut~tab@ab
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement tab
+  track: guitar
+section riff origin=tie-struck-at-cut~tab@ab:riff#1/1
+| :2 7.3 5.3
+| :2 5.3{t} 7.3
+| :2 7.3{t} 5.3
+| :2 5.3{t} 7.3
+section riff-2 origin=tie-struck-at-cut~tab@ab:riff#2/0
+| :2 5.3 7.3
+form riff riff-2

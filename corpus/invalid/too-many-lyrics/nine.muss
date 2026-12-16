@@ -1,0 +1,66 @@
+muss 1
+
+meta
+  id: case
+  title: Case
+  composer: Traditional
+  license: CC0-1.0
+  source: own
+  tempo: 100
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+
+lyrics l0
+  lang: en
+  license: CC0-1.0
+  source: own
+
+lyrics l1
+  lang: en
+  license: CC0-1.0
+  source: own
+
+lyrics l2
+  lang: en
+  license: CC0-1.0
+  source: own
+
+lyrics l3
+  lang: en
+  license: CC0-1.0
+  source: own
+
+lyrics l4
+  lang: en
+  license: CC0-1.0
+  source: own
+
+lyrics l5
+  lang: en
+  license: CC0-1.0
+  source: own
+
+lyrics l6
+  lang: en
+  license: CC0-1.0
+  source: own
+
+lyrics l7
+  lang: en
+  license: CC0-1.0
+  source: own
+
+lyrics l8
+  lang: en
+  license: CC0-1.0
+  source: own
+
+arrangement tab
+  track: guitar
+section a
+| :1 0.6
+form a

@@ -1,0 +1,15 @@
+{
+  "arrangements": [
+    {
+      "id": "tab",
+      "rev": "6ba6b966d5a7612c",
+      "hash": "sha256-b3c3cc890dc8a62e1a381f4817170bd479d2c1a42c2a5ffc3420d089c5f8bb53"
+    },
+    {
+      "id": "chords",
+      "rev": "6ba6b966d5a7612c",
+      "hash": "sha256-83b4321fad11390b43d63b0d2edc535332f7498d7b3c63eb4799c96f71b98967"
+    }
+  ],
+  "hash": "sha256-3b083f3fad3bb5939e13c12e684b9c163cf9b7953fc973eb77a00c66b7c61302"
+}

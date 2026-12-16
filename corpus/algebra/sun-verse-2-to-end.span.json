@@ -1,0 +1,5 @@
+{
+  "from": { "at": 2, "bar": 0, "pass": 1 },
+  "to": { "at": 5, "bar": 0, "pass": 1 },
+  "ref": { "song": "house-of-the-rising-sun", "rev": "0123456789abcdef", "arrangement": "tab" }
+}

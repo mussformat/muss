@@ -1,0 +1,21 @@
+muss 1
+
+meta
+  id: below-a0
+  title: Below A0
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test, 2026
+  tempo: 100
+  meter: 4/4
+
+track piano
+  family: keyboard
+  instrument: piano-88
+  voices: rh lh
+
+arrangement keys
+  track: piano
+section a
+| rh: :1 C4 & lh: :1 G0
+form a

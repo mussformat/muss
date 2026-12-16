@@ -1,0 +1,9 @@
+{
+  "from": { "at": 1, "bar": 3, "pass": 1 },
+  "to": { "at": 2, "bar": 2, "pass": 1 },
+  "ref": {
+    "song": "in-the-hall-of-the-mountain-king",
+    "rev": "0123456789abcdef",
+    "arrangement": "tab"
+  }
+}

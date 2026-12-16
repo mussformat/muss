@@ -1,0 +1,45 @@
+muss 1
+
+meta
+  id: case
+  title: Case
+  composer: Traditional
+  license: CC0-1.0
+  source: own
+  tempo: 100
+  meter: 4/4
+  source-kind: midi
+  tool: acme-convert 0.3 profile=easy seed=7
+  x-acme-catalog: 42
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 24
+  x-acme-strings: nylon
+
+track theremin
+  family: x-acme-theremin
+  instrument: theremin
+  range: C3 C6
+
+arrangement tab
+  track: guitar
+  level: 2
+  review: generated
+  from: tab
+  ops: reduce,x-acme-thin
+  computed: position
+  absent: dynamics
+  x-acme-score: 0.8
+section a
+| :1 0.6
+form a
+
+arrangement air "Air"
+  track: theremin
+section a
+| :2 wobble{x-acme-glide 3} (lo hi){x-acme-swell}
+form a

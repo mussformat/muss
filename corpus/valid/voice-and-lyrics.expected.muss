@@ -1,0 +1,63 @@
+muss 1
+
+meta
+  id: quiet-yard
+  title: Quiet Yard
+  title-en-gb: The Quiet Yard
+  composer: Example Composer
+  license: CC-BY-4.0
+  source: own composition, 2026
+  tempo: 84
+  meter: 4/4
+  key: A minor
+
+track singer
+  family: voice
+  instrument: voice-baritone
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 24
+
+lyrics main "English"
+  lang: en
+  author: Example Author
+  license: CC-BY-4.0
+  source: own text, 2026
+
+lyrics gb "British spelling"
+  lang: en-GB
+  of: main
+  license: CC-BY-4.0
+  source: own spelling, 2026
+
+arrangement vocal "Voice"
+  track: singer
+section verse "Verse" role=verse
+|: :4 A3 C4 :2 E4
+" Co- lor fades,
+"2 Long- er day,
+"gb.1 Co- lour fades,
+| :4 D4 C4 :2 B3
+" wet- ter snow, /
+"2 light- er step, /
+| :4 C4 B3 :2 A3
+" some= one waits
+"2 waits for me
+| :4 B3 C4 :2 A3{breath} :|
+" go- ing _ //
+"2 a- gain _ //
+form verse
+
+arrangement chords "Chords"
+  track: guitar
+  notation: chart
+  follows: vocal
+section verse strum=D-DU-UDU
+|: [Am]
+| [Dm] [G]
+| [C] [Am]
+| [E] [Am] :|

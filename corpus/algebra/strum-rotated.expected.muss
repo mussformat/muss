@@ -1,0 +1,29 @@
+muss 1
+
+meta
+  id: strum-rotated
+  title: A two-bar strum cut in the middle
+  composer: Example Composer
+  license: CC0-1.0
+  source: the conformance corpus
+  tempo: 120
+  meter: 4/4
+  origin: strum-rotated~tab@cd
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement chart
+  track: guitar
+  notation: chart
+section verse strum=DDDD|D-DU-UDU swing=0.6 origin=strum-rotated~tab@cd:verse#1/3
+| tempo=100 swing=0.5 [F]
+| tempo=120 swing=0.6 [G]
+| tempo=100 - [N.C.]
+| swing=0.5 [F]
+| tempo=120 swing=0.6 [G]
+form verse

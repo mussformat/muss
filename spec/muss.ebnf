@@ -1,0 +1,268 @@
+(* muss 1 — grammar (ISO 14977 EBNF).
+   Normative text: spec/muss.md. The list of diagnostics: spec/codes.json. Conformance: corpus/.
+
+   Lexis. UTF-8; a leading BOM is ignored. EOL = LF | CR LF. blank = " " | TAB.
+   Text ≤ 512 KiB (UTF-8 bytes); a line ≤ 2000 code points. Control characters other than TAB, and the bidi
+   embeddings, overrides and isolates U+202A–202E, U+2066–2069, are an error (control-char; LRM and RLM are
+   allowed). Text not in Unicode NFC -> not-nfc (warning): it is read, printed and hashed in NFC.
+   A text should end with EOL (a bundle writer must ensure it).
+   Columns count Unicode code points from 1; TAB is one column.
+   A comment line: its first non-blank character is "#". A trailing comment (blank, "#", any text) is allowed
+   on bar lines, on the form line and on a section line (outside its quoted name): in key lines
+   "#" is part of the value, in lyric lines it is text, in an extension data line (">") it is data.
+   Comments are kept: a comment line belongs to the next element (a block, a key, a section, a bar,
+   the lyrics of a bar, the form, a line of an unknown block; after the last one - the end of the file), a
+   trailing one to its line; the canonical print puts them back there. They are outside every hash.
+   Blank and comment lines may stand anywhere after line 1. Indentation is insignificant, except that the
+   lines of an unknown block are indented (see unknown-block).
+   Keywords: meta, track, lyrics, arrangement, section, form, signature, end.
+
+   Column 1 belongs to the structure: the header, block headers, keys, bars "|",
+   lyric lines '"', comments "#"; free text is indented. A line at column 1 whose first word is "muss"
+   (followed by a blank or EOL, not a key line) is a header line: on any line but 1 -> misplaced-header,
+   reading stops (the next work of a bundle). A bundle (.mussb, text/vnd.muss-bundle; with its first
+   consumer) is works joined at their header lines; nothing passes between works.
+
+   Line kinds. A line whose first word is followed by ":" is a key line, whatever the word
+   (`track: guitar` is a key of an arrangement). A block header is a keyword followed by a blank or EOL.
+   A bar line starts with "|". *)
+
+file              = header-line , { ignorable-block } , meta-block , { ignorable-block } ,
+                    track-block , { track-block | ignorable-block } ,
+                    { lyrics-block | ignorable-block } ,
+                    arrangement-block , { arrangement-block | ignorable-block } ,
+                    [ signature-block ] , [ end-block ] ;
+                    (* after signature: no unknown block (block-order); after end: blank and comment
+                       lines only, else content-after-end *)
+ignorable-block   = unknown-block ;                          (* kept; printed after the tracks (head) *)
+
+(* ---------- header: the major version only ---------- *)
+header-line       = "muss" , blanks , major , [ blanks ] , EOL ;          (* always line 1 *)
+major             = digit-1-9 , { digit } ;
+                    (* "muss 1.0" -> bad-header (hint: "muss 1"); a newer major -> unsupported-version *)
+
+(* ---------- meta ---------- *)
+meta-block        = "meta" , [ blanks ] , EOL , { key-line } ;
+                    (* required: id, title, license, source, tempo, meter, and composer or artist (at least
+                       one; else missing-meta key=composer).
+                       Optional: title-<lang> (any BCP 47 tag in lower case: title-ru, title-pt-br; else bad-lang), composer, artist, key, origin, level-scale, requires,
+                       source-kind, source-license, source-hash, tool, and x-… keys. hash in meta ->
+                       misplaced-key (hint: end; the file hash is written in end-block).
+                       tempo, meter, key are the defaults of the arrangements.
+                       Not keys of meta: kind, level, work, arranger, status (they belong to an arrangement). *)
+key-line          = [ blanks ] , key , [ blanks ] , ":" , [ blanks ] , value , EOL ;
+                    (* at column 1 the colon follows the key: a word and a blank there head a block
+                       (`words :a` is an unknown block) *)
+                    (* value: the rest of the line without the surrounding blanks; must not be empty *)
+requires          = feature , { blanks , feature } ;
+feature           = slug ;           (* unknown to the reader -> unsupported-feature: an error, the work is
+                                        refused (other issues may still be reported).
+                                        Reserved names: tracks, pickup, grace, microtones *)
+level-scale       = int ;            (* 1…255: the top of the scale the levels of this file are written in;
+                                        absent: 1…5 *)
+source-kind       = "midi" | "midi-performance" | "guitar-pro" | "musicxml" | "mei" | "abc" | "ascii-tab"
+                  | "manual" | "audio" | "chordpro" | "ultrastar" | "alphatex" | "powertab"
+                  | "tuxguitar" | "tabledit" | ext-name ;
+source-hash       = hash-value ;     (* of the source bytes *)
+hash              = hash-value ;     (* of an arrangement, or of the file in end-block *)
+hash-value        = hash-alg , "-" , hex-digit , { hex-digit } ;
+hash-alg          = "sha256" ;       (* other -> unsupported-hash; sha256 is 64 lower-case hex digits *)
+
+(* ---------- tracks ---------- *)
+track-block       = "track" , blanks , slug , [ blanks ] , EOL , { key-line } ;
+                    (* required: family, instrument. Optional for any family: voices.
+                       fretted: tuning (required), capo, frets. keyboard: voices (required).
+                       Other keys belong to the family; an opaque family keeps them without a warning. *)
+family            = slug ;
+                    (* "fretted", "keyboard", a reserved-family, an ext-name or any other slug. A family
+                       without a module of the reader -> one warning opaque-family per file: atoms are
+                       kept as text. unknown-family (with a hint) only for a name two edits from a known
+                       family (one for names of up to 5 letters), an instrument word in its place (guitar,
+                       piano, drums, …) or a name that is not a slug *)
+reserved-family   = "wind" | "percussion" | "bowed" | "voice" | "light" | "dance" ;
+                    (* light: looks, haze and fog; dance: moves and counts. notation: chart
+                       -> unsupported-notation for percussion, voice, light, dance. A file describes, it never
+                       controls: no device addresses, channels, universes or IPs in standard keys or atoms *)
+voices            = slug , { blanks , slug } ;                            (* 1…4, unique *)
+
+(* ---------- arrangements ---------- *)
+arrangement-block = "arrangement" , blanks , slug , [ blanks , quoted ] , [ blanks ] , EOL ,
+                    { key-line } , section-block , { section-block } , [ form-line ] ;
+                    (* key lines only before the first section; later -> misplaced-key.
+                       required: track (slug of a track block).
+                       Optional: notation, level, follows, key, tempo, meter, arranger, status, review, from,
+                       ops, computed, absent, hash, x-… keys.
+                       Without follows: form-line is required. With follows: form-line -> follower-form;
+                       tempo, meter -> misplaced-attribute. key is allowed. *)
+notation          = "notes" | "chart" ;                                   (* default: notes *)
+level             = int ;                                                 (* 1…255 *)
+follows           = slug ;           (* an arrangement written ABOVE; else bad-follows *)
+status            = "draft" | "published" ;                               (* default: published *)
+review            = "generated" | "reviewed" | "authored" ;
+from              = slug ;           (* the arrangement this one was derived from *)
+ops               = op , { "," , op } ;
+op                = "import" | "quantize" | "position" | "hands" | "reduce" | "simplify" | "transpose"
+                  | ext-name ;
+computed          = aspect , { "," , aspect } ;      (* aspects made by a program *)
+absent            = aspect , { "," , aspect } ;      (* aspects nobody filled *)
+aspect            = "pitch" | "rhythm" | "position" | "fingering" | "hands" | "chords" | "techniques"
+                  | "dynamics" | "lyrics" | "tuning" | "form" | "tempo" | ext-name ;
+                    (* arrangement hash: SHA-256 of the canonical print of the arrangement block without its
+                       hash line; it covers what the block writes *)
+
+(* ---------- sections ---------- *)
+section-block     = "section" , blanks , slug , [ blanks , quoted ] , { blanks , section-attr } ,
+                    [ trailing-comment ] , [ blanks ] , EOL , bar-line , { lyric-line } , { bar-line , { lyric-line } } ;
+                    (* section ids live in the namespace of their arrangement.
+                       In a following arrangement: no quoted name and no role= (inherited) -> else
+                       misplaced-attribute; the sections are those of the leader, in its order, any may be
+                       skipped (inherited along the chain: same track and notation, else inherit-mismatch). *)
+section-attr      = key , [ "=" , attr-value ] ;
+                    (* role=, ring, strum=, swing=, origin=, x-… . swing= is skeleton: a follower
+                       inherits it and may not change it (skeleton-frame); ring and strum= are its own. *)
+
+form-line         = "form" , blanks , slug , { blanks , slug } , [ trailing-comment ] , EOL ;  (* ONE line *)
+
+(* ---------- bars: common to every family ---------- *)
+bar-line          = [ blanks ] , ( "|:" | "|" ) , { blanks , bar-attr } , [ blanks , bar-body ] ,
+                    [ blanks , repeat-end ] , [ trailing-comment ] , [ blanks ] , EOL ;
+bar-attr          = key , "=" , attr-value ;
+                    (* meter=, tempo=, swing=, ending= — the frame (skeleton); strum=; doubt=;
+                       key=, dyn=, hairpin=; x-… . Unknown non-x keys: kept,
+                       warned. Every attribute but ending= holds to the end of the section (the positional
+                       rule); a section starts at the work's key, dyn=mf, hairpin=none *)
+key-change        = tonic , "-" , mode ;                       (* key=A-minor, key=F#-major; else bad-key *)
+dynamic           = "pp" | "p" | "mp" | "mf" | "f" | "ff" | "fff" ;     (* dyn=; else bad-list-value *)
+hairpin           = "cresc" | "dim" | "none" ;
+                    (* hairpin=: from this bar to the next dyn= of the section, which ends it; a hairpin
+                       with no later dyn= in the section changes nothing *)
+strength          = "acc" | "vel" , blank , int ;
+                    (* note techniques of every family: an accent; the exact strength,
+                       1…127 as MIDI velocity (else bad-effect), over the dynamic *)
+doubt             = reason , { "," , reason } ;
+                    (* reserved: muss 1 reads doubt= as an unknown attribute (kept, warned); a converter's
+                       reader will check the reasons *)
+reason            = "pitch" | "rhythm" | "position" | "fingering" | "hands" | "chord" | "meter" | "lyrics"
+                  | ext-name ;
+attr-value        = non-blank , { non-blank } ;
+repeat-end        = ":|" , [ "x" , int ] ;                                (* passes 2…16 *)
+bar-body          = voice , { blanks , "&" , blanks , voice }             (* notation: notes, up to 4 voices *)
+                  | slot , { blanks , slot } ;                            (* notation: chart *)
+slot              = chord-mark | "-" ;
+voice             = [ voice-label , blanks ] , item , { blanks , item } ;
+voice-label       = slug , ":" ;
+                    (* first in the voice; required iff the track declares voices, one of them, once
+                       per bar: missing-voice-label, unexpected-voice-label, unknown-voice,
+                       duplicate-voice-label *)
+item              = duration | chord-mark | beat ;                        (* a chord mark precedes a beat *)
+duration          = ":" , ( "1" | "2" | "4" | "8" | "16" | "32" | "64" ) , [ "." , [ "." ] ] ,
+                    [ "/" , ( "3" | "5" | "6" | "7" | "9" ) ] ;   (* whole ticks at PPQ 960 *)
+chord-mark        = "[" , chord-char , { chord-char } , "]" ;
+                    (* chord-char: any non-blank but "]". "N.C." or an INTL chord symbol *)
+beat              = "r" | note | "(" , [ blanks ] , note , { blanks , note } , [ blanks ] , ")" , [ effects ] ;
+note              = atom , [ effects ] ;
+atom              = atom-char , { atom-char } ;
+                    (* atom-char: any non-blank except ( ) [ ] { } | & : = ("=": `key=value` is an attribute);
+                       an atom is neither "r" nor "-" and does not start with "#".
+                       The family reads it; an opaque family keeps the text. *)
+effects           = "{" , [ blanks ] , effect , { blanks , effect } , [ blanks ] , "}" ;
+effect            = effect-name , { blanks , number } ;
+effect-name       = name | ext-name ;
+
+(* ---------- atoms and techniques by family ---------- *)
+fretted-atom      = ( fret | "x" ) , "." , string-label ;    (* position only; pitch from tuning and capo *)
+fret              = digit , [ digit ] ;
+string-label      = int ;                                    (* 1 = the highest string *)
+                    (* note techniques: h sl b br v nh pm lr t x g; beat techniques: bd bu sd su *)
+pitch-atom        = pitch ;                (* keyboard, wind: the sounding pitch, spelled: F#4, Bb2 *)
+                    (* keyboard: voices from rh lh rh2 lh2; note techniques t f st g; beat technique roll *)
+kit-atom          = lower , { lower | digit } ;              (* percussion (seam): a kit piece: bd sn hh … *)
+voice-atom        = pitch | "x" ;          (* voice (seam): the sounding pitch; x — no pitch (speech, rap)
+                                              techniques t sl v breath fal sp st ac. The tie t is one rule
+                                              for every family: a tied note is no new onset *)
+
+(* ---------- words: layers of text over the bars ---------- *)
+lyrics-block      = "lyrics" , blanks , layer-id , [ blanks , quoted ] , [ blanks ] , EOL , { key-line } ;
+                    (* required: lang (BCP 47), license, source — the rights of the words are their own.
+                       Optional: author, of (a layer above: a translation or another script), status
+                       (draft | published), x-… . Up to 8 layers; the first one is the default layer.
+                       Part of the head: covered by the file hash *)
+layer-id          = lower , { lower | digit } , { "-" , alnum , { alnum } } ;          (* from a letter *)
+lyric-line        = [ blanks ] , '"' , [ lyric-tag ] , { blanks , lyric-token } , [ blanks ] , EOL ;
+                    (* under a bar line or another lyric line (else lyric-outside-bar): the words of that
+                       bar. No trailing comment: "#" is text. One line per layer and stanza in a bar *)
+lyric-tag         = layer-id , [ "." , stanza ] | stanza ;    (* none: the default layer, every sounding *)
+stanza            = digit-1-9 , [ digit ] ;
+                    (* the n-th sounding of the bar in play order (repeat passes and form entries); it
+                       depends on the skeleton only, so it is the same for every arrangement of one rev *)
+lyric-token       = syllable | "_" | "*" | "/" | "//" ;
+                    (* ":" + digit at the start of a token is reserved for a line with its own rhythm *)
+syllable          = syl-char , { syl-char } ;
+                    (* not a lone "-" or "="; a trailing "-": the word goes on; "=": a written hyphen and
+                       the word goes on (some= one); "~": words on one note; "\" escapes the next character.
+                       Meaning (later, warnings only): the tokens take the onsets of the first voice in
+                       order — a beat with notes that is not a tie; "_" an onset without a new syllable
+                       (melisma), "*" an onset without words; "/" and "//" end a verse line and a stanza
+                       and take no onset. Logical order whatever the script; direction is the renderer's.
+                       A follower inherits the words bar by bar along follows: chords over words is a
+                       chart arrangement that follows the melody. Words are not in the rev *)
+
+(* ---------- signature: reserved seam ---------- *)
+signature-block   = "signature" , blanks , sig-alg , [ blanks ] , EOL , { key-line } ;
+                    (* keys: key (publisher key id), value (base64). Over the computed file hash
+                       (end-block), domain-separated by the context "muss". The reader of muss 1 does not verify it:
+                       unsupported-signature (warning) for any algorithm, the file is read as unsigned; the
+                       names below are the reserved vocabulary, the reader does not check the list or the keys. *)
+sig-alg           = "ml-dsa-44" | "ml-dsa-65" | "ml-dsa-87"                       (* FIPS 204, default *)
+                  | "slh-dsa-sha2-128s" | "slh-dsa-sha2-256s"                     (* FIPS 205 *)
+                  | "ml-dsa-65+ed25519"                                           (* hybrid, transition *)
+                  | ext-name ;
+
+(* ---------- end: the file is whole ---------- *)
+end-block         = "end" , [ blanks ] , EOL , { key-line } ;
+                    (* muss 1: the key hash only (else misplaced-key) — the file hash: SHA-256 of the
+                       canonical print of the head (meta, track blocks, lyrics blocks, unknown blocks) followed by the
+                       arrangement hashes in file order, one per line. Not part of the head or of any
+                       hash. Converters and generators SHOULD write it; the syntax
+                       does not *)
+
+unknown-block     = word , [ blank , { any-char } ] , EOL , { indented-line } ;
+                    (* word: lower case, not a keyword and not a near-miss of one. The block runs to the next
+                       line that is a block header (a keyword followed by a blank or EOL) or starts with
+                       a word at column 1. *)
+indented-line     = blanks , { any-char } , EOL ;
+extension-block   = ext-name , [ blank , { any-char } ] , EOL , { ext-key-line | ext-data-line } ;
+                    (* key lines and data lines may interleave; keys SHOULD come first *)
+                    (* An unknown-block whose word is x-…. Keys media-type (a MIME type),
+                       encoding (text | base64; default text; other -> bad-list-value), hash (sha256 of the data
+                       bytes; malformed -> bad-hash, other -> extension-hash-mismatch); other keys belong to the
+                       vendor. Data lines are verbatim: "#" in them is text, trailing blanks are kept. text: the
+                       lines joined with LF, as UTF-8; base64: the lines joined, strict RFC 4648 with padding
+                       (else bad-extension-data). The reader runs nothing. The block is part of
+                       the head, so of the file hash. *)
+ext-key-line      = blanks , key , ":" , [ blanks , value ] , EOL ;
+ext-data-line     = blanks , ">" , [ blank ] , { any-char } , EOL ;   (* the data: what follows ">" and one blank *)
+
+(* ---------- values ---------- *)
+meter             = int , "/" , ( "1" | "2" | "4" | "8" | "16" | "32" ) ;          (* num 1…64 *)
+key-signature     = step , [ "#" | "b" ] , blanks , ( "major" | "minor" ) ;
+pitch             = step , [ "##" | "#" | "bb" | "b" ] , [ "-" ] , digit ;
+endings           = int , { "," , int } ;                                         (* ascending *)
+swing             = int , [ "." , int ] ;                                         (* 0.5…0.75 *)
+song-ref          = slug , "~" , slug , "@" , rev ;             (* work ~ arrangement @ rev; meta origin:
+                                                                   song-ref { blanks song-ref } *)
+section-origin    = song-ref , ":" , slug , "#" , int , "/" , int , [ "*" , int ] , [ "+" , int ] ;
+                    (* pass ≥ 2; "+" ticks into the bar, ≥ 1 — reserved: muss 1 cuts
+                       whole bars and never writes it, a reader keeps it *)
+rev               = hex-digit , { hex-digit } ;   (* skeletonRev: 16 lower-case hex digits *)
+
+(* ---------- lexical ---------- *)
+slug              = alnum , { alnum } , { "-" , alnum , { alnum } } ;             (* lower case *)
+key               = lower , { lower | digit | "-" } ;
+word              = lower , { lower | digit | "-" } ;
+name              = letter , { letter } ;
+ext-name          = "x-" , slug ;                                                 (* x-<vendor>-<name> *)
+quoted            = '"' , { ? any char but '"', "\" ? | "\" , ? any char ? } , '"' ;
+number            = int , [ "." , int ] ;
+int               = digit , { digit } ;
+blanks            = blank , { blank } ;

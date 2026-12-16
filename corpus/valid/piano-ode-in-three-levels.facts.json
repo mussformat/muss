@@ -1,0 +1,20 @@
+{
+  "arrangements": [
+    {
+      "id": "right-hand",
+      "rev": "0753b43d1da13275",
+      "hash": "sha256-5fb5adf937e29d71945f62589d3fe7d4c1d076871014e297dd2cc8a93dfe66dd"
+    },
+    {
+      "id": "both-hands",
+      "rev": "0753b43d1da13275",
+      "hash": "sha256-77834870a03f3f5ef55a37e1f6c763e50b5da9093e027c8a31fec59c16d57943"
+    },
+    {
+      "id": "broken-chords",
+      "rev": "0753b43d1da13275",
+      "hash": "sha256-fa4ef795646dbcd2081ac3b5f157dda7e5d2d779838dec853ba59c23313c61ff"
+    }
+  ],
+  "hash": "sha256-1c43e8822514168d049b9845832cc34c03f8d692f792ea0578a60d910672f712"
+}

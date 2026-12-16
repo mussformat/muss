@@ -1,0 +1,32 @@
+muss 1
+
+meta
+  id: case
+  title: Case
+  composer: Traditional
+  license: CC0-1.0
+  source: own
+  tempo: 100
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+
+arrangement tab
+  track: guitar
+section a
+| :1 0.6
+form a
+
+notes
+  kept in the head
+
+signature ml-dsa-65
+  key: publisher
+  value: AAAA
+
+end
+
+# a comment after the end is fine

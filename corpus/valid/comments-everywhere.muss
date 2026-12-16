@@ -1,0 +1,35 @@
+muss 1
+# Before meta.
+
+meta
+  # Before the id.
+  id: case
+  title: Case
+  composer: Traditional
+  license: CC0-1.0
+  source: own
+  tempo: 100
+  meter: 4/4
+
+# Before the track.
+track guitar
+  family: fretted
+  # Before the instrument.
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+
+x-acme-note
+  # Before a data line: a comment, not data.
+  > # data, not a comment
+
+arrangement tab
+  track: guitar
+  # Before the level.
+  level: 2
+section a "Verse # 1" role=verse # after the section header
+# Before the first bar.
+| :1 0.6 # after a bar
+| :1 0.5
+form a # after the form
+
+# At the end.

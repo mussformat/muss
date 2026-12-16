@@ -1,0 +1,38 @@
+muss 1
+
+meta
+  id: case
+  title: Case
+  composer: Traditional
+  license: CC0-1.0
+  source: own
+  tempo: 100
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 24
+
+x-acme-recipe
+  media-type: application/json
+  hash: sha256-72cac8510cdc1b4117c713f90de3131f673e992804f209c3ba4c7ecdb3c74fe2
+  > { "recipe": 1,
+  >   "name": "midi-to-guitar" }
+  > # not a comment: data
+  >
+
+x-acme-blob
+  media-type: application/octet-stream
+  encoding: base64
+  hash: sha256-4dbdc2b2b62cb00749785bc84202236dbc3777d74660611b8e58812f0cfde6c3
+  > AAECAwQFBgcICQoLDA0ODxAREhMUFRYX
+  > GBkaGxwdHh8gISIjJCUmJygpKissLS4v
+
+arrangement tab
+  track: guitar
+section a
+| :1 0.6
+form a

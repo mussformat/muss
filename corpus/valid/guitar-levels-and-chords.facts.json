@@ -1,0 +1,30 @@
+{
+  "arrangements": [
+    {
+      "id": "melody",
+      "rev": "1274c7b3e964429f",
+      "hash": "sha256-38b161bdebc3d1468bf09c5d77031371e582cf74e0ca77ac861d21c2c472bb65"
+    },
+    {
+      "id": "bass",
+      "rev": "1274c7b3e964429f",
+      "hash": "sha256-f4260e71b9f51e75a3f8bf2ecadca7c88f3b7580279e713fb2d3b0d2eb8f8215"
+    },
+    {
+      "id": "chords",
+      "rev": "1274c7b3e964429f",
+      "hash": "sha256-25d6c79d553c4cdf762a1aed567351ab78005c0d18deb9e7989d84d70d64c0c4"
+    },
+    {
+      "id": "full",
+      "rev": "1274c7b3e964429f",
+      "hash": "sha256-5627405df4e603b4175591c793c0630efd3145b9d7c1ac0b92d091df7d5e9ccc"
+    },
+    {
+      "id": "strum",
+      "rev": "1274c7b3e964429f",
+      "hash": "sha256-4a50430f5effcda05e324985474be750773dbc6a72a5d98c86ea9c3663cfda8d"
+    }
+  ],
+  "hash": "sha256-283100991ad22d062b3f338d41ca66dcbb2ed6560f49b41d0f96597701265e46"
+}

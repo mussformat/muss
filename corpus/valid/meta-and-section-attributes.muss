@@ -1,0 +1,30 @@
+muss 1
+
+meta
+  id: meta-and-section-attributes
+  title: House of the Rising Sun
+  title-en-gb: The House of the Rising Sun
+  artist: Traditional
+  license: CC-BY-4.0
+  source: American folk song, public domain; own arrangement, 2026
+  tempo: 108
+  meter: 6/8
+  key: A minor
+  origin: house-of-the-rising-sun~tab@0123456789abcdef other-song~tab@ff
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement tab
+  track: guitar
+  arranger: Example Arranger
+  status: draft
+  level: 2
+section intro "Intro 🎸" role=intro ring swing=0.6 origin=house-of-the-rising-sun~tab@0123456789abcdef:intro#1/0
+| [Am] :8 0.5 2.4 2.3 1.2 0.1 1.2
+
+form intro

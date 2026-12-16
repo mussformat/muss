@@ -1,0 +1,15 @@
+{
+  "arrangements": [
+    {
+      "id": "quarters",
+      "rev": "906b49fd351d2f36",
+      "hash": "sha256-34dcf211e715f47fe3067a042fac29ae8b56854920e1689030241a328c96ce9e"
+    },
+    {
+      "id": "eighths",
+      "rev": "906b49fd351d2f36",
+      "hash": "sha256-112252c4d211d3987bc9af50f31fdfb3eb12bc045f387d95a9788e553fafda01"
+    }
+  ],
+  "hash": "sha256-52823c19bcd383a2bd81b9ba34be5e4b7b8dd80bbb0fa3e80a636a2a9d7b5e03"
+}

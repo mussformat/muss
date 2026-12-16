@@ -1,0 +1,26 @@
+muss 1
+
+meta
+  id: fragment-one-bar
+  title: One bar cut from a song
+  composer: Traditional
+  license: CC0-1.0
+  source: a fragment of a test song
+  tempo: 108
+  meter: 6/8
+  origin: house-of-the-rising-sun-chart~chart@0123456789abcdef
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement chart
+  track: guitar
+  notation: chart
+section verse "Verse" origin=house-of-the-rising-sun-chart~chart@0123456789abcdef:verse#2/3
+| meter=6/8 tempo=108 strum=pimami swing=0.6 [F]
+
+form verse

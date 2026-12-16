@@ -1,0 +1,21 @@
+muss 1
+
+meta
+  id: keyboard-other-pitch
+  title: Tie to another pitch
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test, 2026
+  tempo: 100
+  meter: 4/4
+
+track piano
+  family: keyboard
+  instrument: piano-88
+  voices: rh lh
+
+arrangement keys
+  track: piano
+section a
+| rh: :2 E4 D4{t} & lh: :1 C3
+form a

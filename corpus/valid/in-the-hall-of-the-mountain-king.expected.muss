@@ -1,0 +1,45 @@
+muss 1
+
+meta
+  id: in-the-hall-of-the-mountain-king
+  title: In the Hall of the Mountain King
+  composer: Edvard Grieg
+  license: CC0-1.0
+  source: Peer Gynt, Op. 23 (1875), public domain; own rock-riff arrangement, 2026
+  tempo: 92
+  meter: 4/4
+  key: E minor
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement tab
+  track: guitar
+  arranger: Example Arranger
+section intro "Intro"
+| :8 0.6{pm sd} 0.6{pm} 0.6{pm} 0.6{pm} 0.6{pm} 0.6{pm} 0.6{pm} 0.6{pm}
+| :8 0.6{pm} 0.6{pm} 0.6{pm} 0.6{pm} [E5] :4 (0.6 2.5 2.4){bd} r
+section theme "Theme"
+|: [Em] :8 0.6{pm} 2.6{pm} 3.6{pm} 0.5 2.5 3.6 :4 2.5
+| :8 1.5 2.6 :4 1.5 :8 0.5 1.6 :4 0.5
+| :8 0.6{pm} 2.6{pm} 3.6{pm} 0.5 2.5 3.6 2.5 2.4
+| ending=1 :8 0.4 2.5 3.6 2.5 :2 0.4 :|
+| ending=2 :8 0.4 2.5 3.6 2.5 [E5] :2 (0.6 2.5 2.4){bd}
+section accel "Accelerando"
+| tempo=104 :8 7.5 9.5 10.5 7.4 9.4 10.5 :4 9.4
+| tempo=116 :8 8.4 9.5 :4 8.4 :8 7.4 8.5 :4 7.4
+| tempo=128 :8 7.5 9.5 10.5 7.4 9.4 10.5 9.4 9.3
+| tempo=144 :8 7.3 9.4 10.5 9.4 :2 7.3{v}
+| tempo=160 :16 7.5{h} 9.5 10.5 9.5{h} 7.5 9.5 10.5 7.4 :8 9.4 10.5 9.4 7.4
+| tempo=176 :8 8.4 9.5 :4 8.4{sl} :8 7.4 8.5 :4 7.4
+| tempo=192 :8/3 7.5 9.5 10.5 7.4 9.4 10.5 :8 9.4 9.3 :4 9.4
+| tempo=208 :8 7.3 9.4 10.5 9.4 :4 9.3{b 2} :8 9.3{t} x.3
+section outro "Outro"
+| tempo=96 [E5] :4 (0.6{pm} 2.5{pm} 2.4{pm}) (0.6{pm} 2.5{pm} 2.4{pm}) :8 x.6 x.6 :4 0.6{g}
+| :4 12.3{nh lr} 12.2{nh lr} 12.1{nh lr} r
+| meter=2/4 [Em] :2 (0.6 2.5 2.4 0.3 0.2 0.1){bd}
+form intro theme accel outro

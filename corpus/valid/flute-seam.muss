@@ -1,0 +1,26 @@
+muss 1
+
+meta
+  id: ode-to-joy
+  title: Ode to Joy
+  composer: Ludwig van Beethoven
+  license: CC-BY-4.0
+  source: Symphony No. 9, Op. 125, finale (1824), public domain; own arrangement, 2026
+  tempo: 100
+  meter: 4/4
+  key: D major
+
+track flute
+  family: wind
+  instrument: flute
+
+arrangement flute "Flute"
+  track: flute
+  level: 2
+section theme "Theme" role=theme
+|: :4 F#5 F#5 G5 A5
+| :4 A5 G5 F#5 E5{breath}
+| :4 D5 D5 E5 F#5
+| ending=1 :4. F#5{sl} :8 E5 :2 E5{breath} :|
+| ending=2 :4. E5{sl} :8 D5 :2 D5
+form theme

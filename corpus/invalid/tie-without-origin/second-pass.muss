@@ -1,0 +1,26 @@
+muss 1
+
+meta
+  id: base-tab
+  title: Base tab
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 100
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement tab
+  track: guitar
+section verse "Verse"
+| :1 0.1
+|: :4 0.1{t} 0.2 0.3 0.6
+| :4 0.4 0.3 0.2 0.2 :|
+
+form verse

@@ -1,0 +1,126 @@
+muss 1
+
+meta
+  id: last-tram-home
+  title: Last Tram Home
+  composer: Gitarissto
+  license: CC-BY-4.0
+  source: own composition in the style of Kino, late 1980s, 2026
+  tempo: 78
+  meter: 4/4
+  key: E minor
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement melody "Melody"
+  track: guitar
+  level: 1
+  arranger: Gitarissto
+  hash: sha256-8de53f62fc4758eb324232187d0e9eb255cdc177937b0f55aec1653a13f4bcf3
+section intro "Intro" role=intro
+| :4 0.2 :8 2.3 0.3 :2 0.2
+| :4 1.2 :8 0.2 2.3 :2 0.3
+| :4 0.2 :8 2.3 0.2 :2 0.1
+| :2 3.2 :4 2.3 r
+section verse "Verse" role=verse
+| :4 0.2 :8 0.1 0.1 :4 3.2 2.3
+| :2 0.3 :4 r :8 0.3 2.3
+| :4 0.2 3.2 :8 0.2 2.3 :4 0.3
+| :2 2.3 :4 r :8 2.3 0.2
+| :4 0.1 2.1 :8 3.1 2.1 :4 0.1
+| :4 1.2 :8 0.1 1.2 :2 0.2
+| :4 0.3 :8 2.3 0.3 :4 0.2 0.3
+| :2. 2.3 :4 r
+section chorus "Chorus" role=chorus
+|: :4 0.1 :8 0.1 3.1 :4 0.1 1.2
+| :4. 0.3 :8 2.3 :2 0.2
+| :4 3.2 :8 2.1 3.2 :4 0.2 2.3
+| :2. 0.1 :4 r :|
+form intro verse chorus verse chorus
+
+arrangement arpeggio "Arpeggio"
+  track: guitar
+  level: 2
+  follows: melody
+  arranger: Gitarissto
+  hash: sha256-0d673412da5bef04c16f53674caa1dfa6813acfb49deb74d484f4eb57f12bd55
+section intro
+| [Em] :4 0.2 :8 2.3 0.3 :2 0.2 & :4 0.6 2.5 2.4 2.5
+| [C] :4 1.2 :8 0.2 2.3 :2 0.3 & :4 3.5 2.4 3.5 2.4
+| [Em] :4 0.2 :8 2.3 0.2 :2 0.1 & :4 0.6 2.5 2.4 2.5
+| [D] :2 3.2 :4 2.3 r & :4 0.4 0.5 0.4 0.5
+section verse
+| [Em] :4 0.2 :8 0.1 0.1 :4 3.2 2.3 & :4 0.6 2.5 2.4 2.5
+| [C] :2 0.3 :4 r :8 0.3 2.3 & :4 3.5 2.4 3.5 2.4
+| [Em] :4 0.2 3.2 :8 0.2 2.3 :4 0.3 & :4 0.6 2.5 2.4 2.5
+| [D] :2 2.3 :4 r :8 2.3 0.2 & :4 0.4 0.5 0.4 0.5
+| [Em] :4 0.1 2.1 :8 3.1 2.1 :4 0.1 & :4 0.6 2.5 2.4 2.5
+| [Am] :4 1.2 :8 0.1 1.2 :2 0.2 & :4 0.5 2.4 0.5 2.4
+| [C] :4 0.3 :8 2.3 0.3 :4 0.2 0.3 & :4 3.5 2.4 3.5 2.4
+| [D] :2. 2.3 :4 r & :4 0.4 0.5 0.4 0.5
+section chorus
+|: [Am] :4 0.1 :8 0.1 3.1 :4 0.1 1.2 & :4 0.5 2.4 0.5 2.4
+| [C] :4. 0.3 :8 2.3 :2 0.2 & :4 3.5 2.4 3.5 2.4
+| [D] :4 3.2 :8 2.1 3.2 :4 0.2 2.3 & :4 0.4 0.5 0.4 0.5
+| [Em] :2. 0.1 :4 r & :4 0.6 2.5 2.4 2.5 :|
+
+arrangement full "Full"
+  track: guitar
+  level: 4
+  follows: melody
+  arranger: Gitarissto
+  hash: sha256-f44252c4df0a854ed79dd09bf133db0612100973624cd85d6e08f31e929c5609
+section intro
+| [Em] :4 0.2 :8 2.3 0.3 :2 0.2 & :8 0.6 2.5 2.4 2.5 0.6 2.5 2.4 2.5
+| [C] :4 1.2 :8 0.2 2.3 :2 0.3 & :8 3.5 2.4 3.5 2.4 3.5 2.4 3.5 2.4
+| [Em] :4 0.2 :8 2.3 0.2 :2 0.1 & :8 0.6 2.5 2.4 2.5 0.6 2.5 2.4 2.5
+| [D] :2 3.2 :4 2.3 r & :8 0.4 0.5 0.4 0.5 0.4 0.5 0.4 0.5
+section verse
+| [Em] :4 0.2 :8 0.1 0.1 :4 3.2 2.3 & :8 0.6 2.5 2.4 2.5 0.6 2.5 2.4 2.5
+| [C] :2 0.3 :4 r :8 0.3{h} 2.3 & :8 3.5 2.4 3.5 2.4 3.5 2.4 3.5 2.4
+| [Em] :4 0.2 3.2 :8 0.2 2.3 :4 0.3 & :8 0.6 2.5 2.4 2.5 0.6 2.5 2.4 2.5
+| [D] :2 2.3 :4 r :8 2.3 0.2 & :8 0.4 0.5 0.4 0.5 0.4 0.5 0.4 0.5
+| [Em] :4 0.1{h} 2.1 :8 3.1 2.1 :4 0.1 & :8 0.6 2.5 2.4 2.5 0.6 2.5 2.4 2.5
+| [Am] :4 1.2 :8 0.1 1.2 :2 0.2 & :8 0.5 2.4 0.5 2.4 0.5 2.4 0.5 2.4
+| [C] :4 0.3 :8 2.3 0.3 :4 0.2 0.3 & :8 3.5 2.4 3.5 2.4 3.5 2.4 3.5 2.4
+| [D] :2. 2.3 :4 r & :8 0.4 0.5 0.4 0.5 0.4 0.5 0.4 0.5
+section chorus
+|: [Am] :4 0.1 :8 0.1{h} 3.1 :4 0.1 1.2 & :8 (0.5{pm} 2.4{pm}) (0.5{pm} 2.4{pm}) (0.5 2.4) (0.5{pm} 2.4{pm}) (0.5{pm} 2.4{pm}) (0.5{pm} 2.4{pm}) (0.5 2.4) (0.5{pm} 2.4{pm})
+| [C] :4. 0.3 :8 2.3 :2 0.2 & :8 (3.5{pm} 5.4{pm}) (3.5{pm} 5.4{pm}) (3.5 5.4) (3.5{pm} 5.4{pm}) (3.5{pm} 5.4{pm}) (3.5{pm} 5.4{pm}) (3.5 5.4) (3.5{pm} 5.4{pm})
+| [D] :4 3.2 :8 2.1 3.2 :4 0.2 2.3 & :8 (0.5{pm} 0.4{pm}) (0.5{pm} 0.4{pm}) (0.5 0.4) (0.5{pm} 0.4{pm}) (0.5{pm} 0.4{pm}) (0.5{pm} 0.4{pm}) (0.5 0.4) (0.5{pm} 0.4{pm})
+| [Em] :2. 0.1 :4 r & :8 (0.6{pm} 2.5{pm}) (0.6{pm} 2.5{pm}) (0.6 2.5) (0.6{pm} 2.5{pm}) :2 (0.6 2.5 2.4) :|
+
+arrangement chords "Chords"
+  track: guitar
+  notation: chart
+  level: 1
+  follows: melody
+  arranger: Gitarissto
+  hash: sha256-d23db8e75ac2c07ddabf4a7e6217a52d4bbd6d87dcf0ccb5ec7c66be05ef1353
+section intro strum=pimamima
+| [Em]
+| [C]
+| [Em]
+| [D]
+section verse strum=pimamima
+| [Em]
+| [C]
+| [Em]
+| [D]
+| [Em]
+| [Am]
+| [C]
+| [D]
+section chorus strum=D-DU-UDU
+|: [Am]
+| [C]
+| [D]
+| [Em] :|
+
+end
+  hash: sha256-fe6e77a2b8f657d626170c5bfaa3d49034e6afd9e3f01e7cb8120be45d710a9e

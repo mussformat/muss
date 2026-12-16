@@ -1,0 +1,42 @@
+muss 1
+
+meta
+  id: repeats-and-voltas
+  title: Repeats and voltas
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 100
+  meter: 2/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement tab
+  track: guitar
+section simple
+| :2 0.6 :|x16
+
+section explicit
+| :2 0.5
+|: :2 0.4
+| :2 0.3 :|
+| :2 0.2
+
+section voltas
+|: :2 0.6
+| ending=1,2 :2 5.5
+| ending=1,2 :2 5.5{t} :|x3
+| ending=3 :2 0.4
+
+section two-groups
+| :2 3.6 :|
+|: :2 0.6
+| ending=1 :2 2.6 :|
+| ending=2 :2 3.6
+
+form simple explicit voltas two-groups

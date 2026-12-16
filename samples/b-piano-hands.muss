@@ -1,0 +1,55 @@
+muss 1
+
+meta
+  id: ode-to-joy
+  title: Ode to Joy
+  composer: Ludwig van Beethoven
+  license: CC-BY-4.0
+  source: Symphony No. 9, Op. 125, finale (1824), public domain; own arrangement, 2026
+  tempo: 100
+  meter: 4/4
+  key: C major
+
+track piano
+  family: keyboard
+  instrument: piano-88
+  voices: rh lh
+
+arrangement right-hand "Right hand"
+  track: piano
+  level: 1
+  hash: sha256-5fb5adf937e29d71945f62589d3fe7d4c1d076871014e297dd2cc8a93dfe66dd
+section theme "Theme" role=theme
+|: rh: :4 E4{f 3} E4 F4 G4
+| rh: :4 G4 F4 E4 D4
+| rh: :4 C4 C4 D4 E4
+| ending=1 rh: :4. E4 :8 D4 :2 D4 :|
+| ending=2 rh: :4. D4 :8 C4 :2 C4
+form theme
+
+arrangement both-hands "Both hands"
+  track: piano
+  level: 2
+  follows: right-hand
+  hash: sha256-77834870a03f3f5ef55a37e1f6c763e50b5da9093e027c8a31fec59c16d57943
+section theme
+|: rh: :4 E4 E4 F4 G4 & lh: :1 C3
+| rh: :4 G4 F4 E4 D4 & lh: :1 G2
+| rh: :4 C4 C4 D4 E4 & lh: :1 C3
+| ending=1 rh: :4. E4 :8 D4 :2 D4 & lh: :2 C3 G2 :|
+| ending=2 rh: :4. D4 :8 C4 :2 C4 & lh: :2 G2 C3
+
+arrangement broken-chords "Broken chords"
+  track: piano
+  level: 3
+  follows: both-hands
+  hash: sha256-fa4ef795646dbcd2081ac3b5f157dda7e5d2d779838dec853ba59c23313c61ff
+section theme
+|: rh: :4 E4 E4 F4 G4 & lh: :8 C3 G3 E3 G3 C3 G3 E3 G3
+| rh: :4 G4 F4 E4 D4 & lh: :8 G2 G3 D3 G3 G2 G3 D3 G3
+| rh: :4 C4 C4 D4 E4 & lh: :8 C3 G3 E3 G3 C3 G3 E3 G3
+| ending=1 rh: :4. E4 :8 D4 :2 D4 & lh: :2 (C3 G3) (G2 D3) :|
+| ending=2 rh: :4. D4 :8 C4 :2 C4 & lh: :2 (G2 F3) (C3 E3 G3){roll}
+
+end
+  hash: sha256-1c43e8822514168d049b9845832cc34c03f8d692f792ea0578a60d910672f712

@@ -1,0 +1,15 @@
+{
+  "arrangements": [
+    {
+      "id": "tab",
+      "rev": "7032e3bf195aad63",
+      "hash": "sha256-4349c15bf2ba6952f92314fc84ecb4bba2f95b99d87d531a72f2b9668c635008"
+    },
+    {
+      "id": "air",
+      "rev": "7032e3bf195aad63",
+      "hash": "sha256-ce653291054fccfefa24068f1ac61db3ad13729b42563d830b9c3e03f560eb46"
+    }
+  ],
+  "hash": "sha256-385d95d0be023bf95f94e13ee19f1b2c6d127712169dce48d9db03b0f788fe95"
+}

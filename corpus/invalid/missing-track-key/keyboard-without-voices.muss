@@ -1,0 +1,20 @@
+muss 1
+
+meta
+  id: keyboard-without-voices
+  title: No hands
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test, 2026
+  tempo: 100
+  meter: 4/4
+
+track piano
+  family: keyboard
+  instrument: piano-88
+
+arrangement keys
+  track: piano
+section a
+| :1 C4
+form a

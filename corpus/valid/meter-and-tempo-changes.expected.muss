@@ -1,0 +1,30 @@
+muss 1
+
+meta
+  id: meter-and-tempo-changes
+  title: Meter and tempo by place
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 120
+  meter: 3/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement tab
+  track: guitar
+section a "A"
+| meter=3/4 tempo=120 :4 0.6 2.5 2.4
+| meter=6/8 :8 0.6 2.5 2.4 0.3 2.4 2.5
+| tempo=90 :4. 0.6 0.5
+| meter=2/4 tempo=60 :2 0.6
+section b "B"
+| :2. (0.6 2.5 2.4)
+| meter=7/8 :8 0.6 0.6 0.6 0.6 0.6 0.6 0.6
+| meter=12/8 :4. 0.6 0.5 0.4 0.3
+form a b a

@@ -1,0 +1,25 @@
+muss 1
+
+meta
+  id: seven-string-capo
+  title: Seven strings and a capo
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 140
+  meter: 4/4
+  key: Bb major
+
+track seven
+  family: fretted
+  instrument: guitar-7-std
+  tuning: B1 E2 A2 D3 G3 B3 E4
+  capo: 3
+  frets: 24
+
+arrangement tab
+  track: seven
+section riff
+| :8 0.7 0.7 2.6 0.7 3.6 0.7 (0.7 2.6 2.5){bu} r
+| :4 21.1{b 1} 21.1{br 0.5} :8 (x.7 x.6){bd} x.7 :4 12.1{nh}
+form riff

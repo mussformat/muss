@@ -1,0 +1,30 @@
+muss 1
+
+meta
+  id: durations-and-tuplets
+  title: Every duration
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 60
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement tab
+  track: guitar
+section a
+| :1 0.6
+| :2 0.6 :4 0.6 :8 0.6 :16 0.6 :32 0.6 :64 0.6 0.6
+| :2. 0.6 :8. 0.6 :16 0.6
+| :2.. 0.6 :8 0.6
+| :8/3 0.6 0.6 0.6 :4/3 0.6 0.6 0.6 :16/6 0.6 0.6 0.6 0.6 0.6 0.6
+| :16/5 0.6 0.6 0.6 0.6 0.6 0.5 0.5 0.5 0.5 0.5 :2 0.6
+| :4/3 0.6 :8/3 0.6 :2 0.6 :4 0.6
+
+form a

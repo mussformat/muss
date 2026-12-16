@@ -1,0 +1,36 @@
+muss 1
+
+meta
+  id: house-of-the-rising-sun-chart
+  title: House of the Rising Sun
+  composer: Traditional
+  license: CC0-1.0
+  source: American folk song, public domain; own chord chart, 2026
+  tempo: 108
+  meter: 6/8
+  key: A minor
+  origin: house-of-the-rising-sun~chart@0123456789abcdef
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement chart
+  track: guitar
+  notation: chart
+  arranger: Example Arranger
+section verse "Verse" strum=pimami origin=house-of-the-rising-sun~chart@0123456789abcdef:verse#1/2*2
+| [D]
+| [F]
+| [Am]
+| [E]
+| [Am]
+| [E]
+section verse-2 "Verse" strum=pimami origin=house-of-the-rising-sun~chart@0123456789abcdef:verse#2/0
+| [Am]
+| [C]
+| [D]
+form verse verse-2

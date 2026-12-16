@@ -1,0 +1,25 @@
+muss 1
+
+meta
+  id: effects
+  title: Every technique
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 90
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement tab
+  track: guitar
+section a "A" ring
+| :8 5.3{h} 7.3{sl} 9.3{b 2} 9.3{t br 1.5} 7.3{v} 12.2{nh lr} 0.6{pm sd} 0.6{su g}
+| :4 x.6 5.5{x} (0.5 2.4 2.3){bd sd} (0.5{g} 2.4{pm} 2.3{lr}){bu}
+
+form a

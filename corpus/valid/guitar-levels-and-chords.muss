@@ -1,0 +1,57 @@
+muss 1
+
+meta
+  id: ode-to-joy
+  title: Ode to Joy
+  composer: Ludwig van Beethoven
+  license: CC-BY-4.0
+  source: Symphony No. 9, Op. 125, finale (1824), public domain; own arrangement, 2026
+  tempo: 100
+  meter: 4/4
+  key: D major
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+
+arrangement melody "Melody"
+  track: guitar
+  level: 1
+section theme "Theme" role=theme
+| :4 2.1 2.1 3.1 5.1
+| :4 5.1 3.1 2.1 0.1
+form theme
+
+arrangement bass "Melody and bass"
+  track: guitar
+  level: 2
+  follows: melody
+section theme
+| [D] :4 2.1 2.1 3.1 5.1 & :1 0.4
+| [A] :4 5.1 3.1 2.1 0.1 & :1 0.5
+
+arrangement chords "Melody in chords"
+  track: guitar
+  level: 3
+  follows: melody
+section theme
+| [D] :4 (0.4 2.3 2.1) 2.1 (0.4 2.3 3.1) 5.1
+| [A] :4 (0.5 2.4 5.1) 3.1 (0.5 2.4 2.1) 0.1
+
+arrangement full "Full"
+  track: guitar
+  level: 4
+  follows: melody
+section theme
+| [D] :4 2.1 2.1 3.1 5.1 & :8 0.4 2.3 3.2 2.3 0.4 2.3 3.2 2.3
+| [A] :4 5.1 3.1 2.1 0.1 & :8 0.5 2.4 2.3 2.4 0.5 2.4 2.3 2.4
+
+arrangement strum "Chords"
+  track: guitar
+  notation: chart
+  level: 1
+  follows: melody
+section theme strum=>D-DU>D-DU
+| [D]
+| [A]

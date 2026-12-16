@@ -1,0 +1,25 @@
+muss 1
+
+meta
+  id: two-voices
+  title: Melody over a bass
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 80
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 22
+
+arrangement tab
+  track: guitar
+section a
+| [Am] :8 0.1 1.2 0.1 1.2 [E] 0.1 1.2 0.1 1.2 & :2 0.5 0.6
+| :4 0.1 1.2 :2 0.1 & [Am] :1 0.5
+
+form a

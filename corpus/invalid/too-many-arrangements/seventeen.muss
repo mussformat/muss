@@ -1,0 +1,117 @@
+muss 1
+
+meta
+  id: case
+  title: Case
+  composer: Traditional
+  license: CC0-1.0
+  source: own
+  tempo: 100
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+
+arrangement a0
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a1
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a2
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a3
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a4
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a5
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a6
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a7
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a8
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a9
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a10
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a11
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a12
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a13
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a14
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a15
+  track: guitar
+section a
+| :1 0.6
+form a
+
+arrangement a16
+  track: guitar
+section a
+| :1 0.6
+form a

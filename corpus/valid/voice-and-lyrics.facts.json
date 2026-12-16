@@ -1,0 +1,15 @@
+{
+  "arrangements": [
+    {
+      "id": "vocal",
+      "rev": "aa29894cf920f659",
+      "hash": "sha256-885978269070e4e600647176e91b2ea0c353097e718376b59bc895129b1d7a14"
+    },
+    {
+      "id": "chords",
+      "rev": "aa29894cf920f659",
+      "hash": "sha256-ad3d9c460b736c5b4e8ffd40962a2d22cde48c2ce44b356167c7891c8235a559"
+    }
+  ],
+  "hash": "sha256-27c0f7fd7f99b1319d658c72661496306e5cfd9dea6d83290fc202e13ebfc1d6"
+}
