@@ -1177,9 +1177,18 @@ pub struct WorkSignature {
 }
 
 /// Comments by the address of the element they belong to, in reading order: `meta`, `meta.title`,
-/// `t0`, `a0/s1/b3`, `eof`…
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+/// `t0`, `a0/s1/b3`, `eof`… Equal as maps: the order of the addresses does not count (as for the
+/// reference's object).
+#[derive(Debug, Clone, Default)]
 pub struct CommentMap(pub Vec<(String, SongComments)>);
+
+impl PartialEq for CommentMap {
+    fn eq(&self, other: &CommentMap) -> bool {
+        self.0.len() == other.0.len() && self.0.iter().all(|(k, v)| other.get(k) == Some(v))
+    }
+}
+
+impl Eq for CommentMap {}
 
 impl CommentMap {
     /// The comments of `at`.
