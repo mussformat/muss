@@ -1,6 +1,6 @@
 //! The conformance corpus of the repository (`../../corpus`): every case a reader must pass — the
-//! "reader" level: `valid/` (canonical print, warnings, facts, fixed point) and `invalid/` (every
-//! issue line). Also the closed list of codes (`spec/codes.json`) and the sample works
+//! "reader" and "algebra" levels: `valid/` (canonical print, warnings, facts, fixed point), `algebra/`
+//! (slices printed) and `invalid/` (every issue line). Also the closed list of codes (`spec/codes.json`) and the sample works
 //! (`samples/`). Failures are collected and reported together, by case.
 
 use std::fs;
@@ -347,4 +347,95 @@ fn sample_works_read_and_are_their_canonical_print_with_hashes() {
 #[test]
 fn the_algebra_corpus_is_there() {
     assert!(!names(&corpus().join("algebra"), ".span.json").is_empty());
+}
+
+/// A spot of a corpus `span.json`.
+#[cfg(feature = "algebra")]
+fn spot_of(v: &serde_json::Value) -> Option<mussformat::Spot> {
+    let n = |k: &str| v[k].as_u64();
+    Some(mussformat::Spot::new(
+        usize::try_from(n("at")?).ok()?,
+        usize::try_from(n("bar")?).ok()?,
+        u32::try_from(n("pass")?).ok()?,
+    ))
+}
+
+/// The algebra corpus: `NAME.muss` is the work, the span (and the `ref` the fragment records) is cut
+/// from its first arrangement, `NAME.expected.muss` is the fragment embedded back into a work and
+/// printed; it reads back without warnings.
+#[cfg(feature = "algebra")]
+#[test]
+fn algebra_cases_slice_and_print_as_expected() {
+    use mussformat::{SongRef, Span, embed, slice};
+    let dir = corpus().join("algebra");
+    let cases = names(&dir, ".span.json");
+    assert!(cases.len() >= 7, "the algebra cases are there");
+    assert_eq!(
+        fs::read_dir(&dir).unwrap().count(),
+        3 * cases.len(),
+        "each case is complete"
+    );
+    let mut failures: Vec<String> = Vec::new();
+    for name in &cases {
+        let text = read(&dir.join(format!("{name}.muss"))).unwrap();
+        let parsed = match parse_work(&text, &opts()) {
+            Ok(p) => p,
+            Err(issues) => {
+                failures.push(format!(
+                    "{name}: does not read:{}",
+                    diff(&[], &issue_lines(&issues))
+                ));
+                continue;
+            }
+        };
+        let doc = arrangement(&parsed.work, &parsed.work.arrangements[0].id).unwrap();
+        let json_text = read(&dir.join(format!("{name}.span.json"))).unwrap();
+        let json: serde_json::Value = serde_json::from_str(&json_text).unwrap();
+        let (Some(from), Some(to)) = (spot_of(&json["from"]), spot_of(&json["to"])) else {
+            failures.push(format!("{name}: the span does not read"));
+            continue;
+        };
+        let span = Span { from, to };
+        #[cfg(feature = "serde")]
+        {
+            let typed: Span = serde_json::from_str(&json_text).unwrap();
+            assert_eq!(typed, span, "{name}: the span deserializes");
+        }
+        let song_ref = json.get("ref").map(|r| SongRef {
+            song: r["song"].as_str().unwrap().into(),
+            arrangement: r["arrangement"].as_str().map(String::from),
+            rev: r["rev"].as_str().unwrap().into(),
+        });
+        let expected = read(&dir.join(format!("{name}.expected.muss"))).unwrap();
+        match slice(&doc, span, song_ref.as_ref()) {
+            Ok(piece) => {
+                let got = print_work(&embed(&piece), &print_opts());
+                if got != expected {
+                    failures.push(format!(
+                        "{name}: prints otherwise:{}",
+                        diff(&lines(&expected), &lines(&got))
+                    ));
+                }
+            }
+            Err(e) => failures.push(format!("{name}: slice fails: {e}")),
+        }
+        match parse_work(&expected, &opts()) {
+            Ok(again) if again.warnings.is_empty() => {}
+            Ok(again) => failures.push(format!(
+                "{name}: the expected print warns:{}",
+                diff(&[], &issue_lines(&again.warnings))
+            )),
+            Err(issues) => failures.push(format!(
+                "{name}: the expected print does not read:{}",
+                diff(&[], &issue_lines(&issues))
+            )),
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} of {} algebra cases fail:\n{}",
+        failures.len(),
+        cases.len(),
+        failures.join("\n")
+    );
 }

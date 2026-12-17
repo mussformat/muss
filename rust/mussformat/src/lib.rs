@@ -7,6 +7,10 @@
 //! [`print_work`] prints its canonical text, [`arrangement`] projects one arrangement to a
 //! [`SongDoc`], [`work_hashes`] and [`skeleton_rev`] give the facts every reader agrees on.
 //!
+//! The notes in ticks: [`to_music`] (tab and chart), [`keyboard_music`]. With the `algebra` feature
+//! (default), the song algebra: [`slice`], [`concat`], [`concat_all`], [`repeat_song`],
+//! [`empty_song`], [`mix`], [`origin_of`], [`span_of_origin`] over [`Span`]s of played bars.
+//!
 //! The music model and the theory it needs: pitches, keys, chords in INTL, meters, tempo, ticks,
 //! music as an algebra and strum patterns. The step of a strum pattern is [`PatternStep`], apart
 //! from a pitch's [`Step`].
@@ -113,6 +117,27 @@ pub use song::timeline::{
     bar_contexts, played_bar_at, repeat_groups, song_timeline, to_doc_tick, to_perf_ticks, unroll,
 };
 
+pub use song::to_music::{ChordRef, NoteRef, SongChord, SongMusic, SongNote, to_music};
+
+pub use song::form_music::{form_music, voice_of};
+
+#[cfg(feature = "algebra")]
+pub use song::span::{
+    Span, SpanError, Spot, span_of_bars, span_of_entries, spot_at, spot_index, whole,
+};
+
+#[cfg(feature = "algebra")]
+pub use song::algebra::{
+    ConcatError, ConcatResult, SliceError, concat, concat_all, empty as empty_song,
+    repeat as repeat_song, same_track, slice,
+};
+
+#[cfg(feature = "algebra")]
+pub use song::origin::{OriginSpan, SongPlace, origin_of, span_of_origin};
+
+#[cfg(feature = "algebra")]
+pub use song::mix::{MixError, MixErrorCode, MixResult, mix};
+
 pub use song::parse_work::{
     Normalizer, ParsedWork, WorkHashes, WorkParseOptions, WorkResult, parse_work, with_hashes,
     work_hashes,
@@ -132,7 +157,11 @@ pub use song::families::fretted::FRETTED;
 
 pub use song::families::fretted_pitch::pitch_of;
 
+pub use song::families::fretted_music::{ChartBar, ChartMusic, chart_bars, chart_music, tab_music};
+
 pub use song::families::keyboard::{KEYBOARD, key_pitch_of};
+
+pub use song::families::keyboard_music::{KeyMusicNote, keyboard_music};
 
 pub use song::extension::{
     ExtensionData, ExtensionFault, decode_base64, extension_data, extension_fault,

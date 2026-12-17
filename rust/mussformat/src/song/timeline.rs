@@ -429,3 +429,9 @@ pub fn to_perf_ticks(t: &SongTimeline, doc_tick: Ticks) -> Vec<Ticks> {
         .map(|b| b.start + (doc_tick - b.doc_start))
         .collect()
 }
+
+/// The index after the last played bar of an entry (`last` is `first − 1` for an entry without
+/// bars).
+pub(crate) fn entry_after(last: isize) -> usize {
+    usize::try_from(last.saturating_add(1)).unwrap_or(0)
+}
