@@ -151,6 +151,15 @@ describe('bar line: errors (one per line, then the next line)', () => {
     ])
   })
 
+  it('reads the mark as the symbol exactly: whitespace other than blanks is not trimmed', () => {
+    const body = 'section a\n| [\u00a0Cx] :1 0.6\n| [C\u3000] :1 0.6\n| [\ufeffC] :1 0.6'
+    expect(issuesOf(songText({ body })).map(issueLine)).toEqual([
+      '21:4:1 error bad-chord reason=unknown-root',
+      '22:5:1 error bad-chord reason=unknown-quality',
+      '23:4:1 error bad-chord reason=unknown-root',
+    ])
+  })
+
   it('offers hints for frequent slips', () => {
     expect(hints('| :1 X.6')).toEqual([['unexpected-char', 'x']])
     expect(hints('| :4 0.6 0.6 0.6 R')).toEqual([['unexpected-char', 'r']])

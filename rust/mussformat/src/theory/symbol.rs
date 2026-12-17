@@ -201,7 +201,12 @@ fn read_whole_note(text: &str, dialect: &Dialect<'_>) -> Option<PitchClass> {
 
 /// Reads a chord symbol in a dialect: `C#m7/G#`, `Bb7`, `C6/9/E`. Whitespace around it is trimmed.
 pub fn parse_chord(input: &str, dialect: &Dialect<'_>) -> ParseResult<Chord> {
-    let text = js::trim(input);
+    parse_chord_exact(js::trim(input), dialect)
+}
+
+/// [`parse_chord`] without the trim: the text must be the symbol exactly, as in a chord mark, so
+/// whitespace around it is an error and the error's offset counts from the start of `text`.
+pub(crate) fn parse_chord_exact(text: &str, dialect: &Dialect<'_>) -> ParseResult<Chord> {
     if text.is_empty() {
         return Err(fail(ParseErrorCode::Empty, 0, 0, None));
     }
@@ -334,5 +339,34 @@ pub fn quality_symbol(kind: ChordTypeId, options: PrintOptions) -> String {
     match options.typography {
         Typography::Ascii => ascii_symbol(symbol),
         Typography::Unicode => symbol.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theory::dialects::INTL;
+
+    #[test]
+    fn parse_chord_trims_and_parse_chord_exact_does_not() {
+        assert_eq!(
+            parse_chord("\u{a0}Am\u{3000}", &INTL),
+            parse_chord_exact("Am", &INTL)
+        );
+        assert!(parse_chord_exact("Am", &INTL).is_ok());
+        let code_at =
+            |r: ParseResult<Chord>| r.map(|_| ()).map_err(|e| (e.code, e.offset, e.length));
+        assert_eq!(
+            code_at(parse_chord("\u{a0}Cx", &INTL)),
+            Err((ParseErrorCode::UnknownQuality, 1, 1))
+        );
+        assert_eq!(
+            code_at(parse_chord_exact("\u{a0}Cx", &INTL)),
+            Err((ParseErrorCode::UnknownRoot, 0, 1))
+        );
+        assert_eq!(
+            code_at(parse_chord_exact("C\u{feff}", &INTL)),
+            Err((ParseErrorCode::UnknownQuality, 1, 1))
+        );
     }
 }

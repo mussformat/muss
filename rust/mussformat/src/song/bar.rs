@@ -24,7 +24,7 @@ use super::values::{parse_decimal, parse_key, parse_meter, parse_whole, print_ke
 use crate::js;
 use crate::theory::chord::Chord;
 use crate::theory::dialects::INTL;
-use crate::theory::symbol::{PrintOptions, Typography, parse_chord, print_chord};
+use crate::theory::symbol::{PrintOptions, Typography, parse_chord_exact, print_chord};
 use crate::time::meter::{Meter, bar_ticks};
 use crate::time::ticks::Ticks;
 
@@ -675,7 +675,8 @@ impl BarReader<'_, '_> {
         }
     }
 
-    /// `[Am]`, `[N.C.]`: the text up to `]` (no blanks), read by `parse_chord` in INTL.
+    /// `[Am]`, `[N.C.]`: the text up to `]` (no blanks), read in INTL as the symbol exactly
+    /// (untrimmed: other whitespace inside the brackets is a `bad-chord`).
     fn chord_mark(&mut self) -> Read<PendingMark> {
         let at = self.i;
         let mut k = at + 1;
@@ -693,7 +694,7 @@ impl BarReader<'_, '_> {
         if symbol == "N.C." {
             return Ok(PendingMark { chord: None, at });
         }
-        match parse_chord(symbol, &INTL) {
+        match parse_chord_exact(symbol, &INTL) {
             Ok(chord) => Ok(PendingMark {
                 chord: Some(chord),
                 at,

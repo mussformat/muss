@@ -12,7 +12,7 @@ import { negate } from './interval'
 import type { PitchClass } from './pitch'
 import { chroma } from './pitch'
 import type { ParseResult } from './symbol'
-import { parseChord, printChord, readNote } from './symbol'
+import { parseChord, parseChordExact, printChord, readNote } from './symbol'
 
 const pc = (step: PitchClass['step'], alter: PitchClass['alter'] = 0): PitchClass => ({
   step,
@@ -144,6 +144,22 @@ describe('no guessing: failures are data', () => {
     expect(result.error).toEqual(
       hint === undefined ? { code, offset, length } : { code, offset, length, hint },
     )
+  })
+
+  it('parseChord trims whitespace; parseChordExact does not', () => {
+    expect(ok(parseChord('\u00a0Am\u3000', INTL))).toEqual(ok(parseChordExact('Am', INTL)))
+    expect(parseChord('\u00a0Cx', INTL)).toEqual({
+      ok: false,
+      error: { code: 'unknown-quality', offset: 1, length: 1 },
+    })
+    expect(parseChordExact('\u00a0Cx', INTL)).toEqual({
+      ok: false,
+      error: { code: 'unknown-root', offset: 0, length: 1 },
+    })
+    expect(parseChordExact('C\ufeff', INTL)).toEqual({
+      ok: false,
+      error: { code: 'unknown-quality', offset: 1, length: 1 },
+    })
   })
 
   it('written equality: the type, the root and the bass all count', () => {

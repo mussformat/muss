@@ -90,7 +90,14 @@ function readWholeNote(text: string, dialect: Dialect): PitchClass | undefined {
 }
 
 export function parseChord(input: string, dialect: Dialect): ParseResult<Chord> {
-  const text = input.trim()
+  return parseChordExact(input.trim(), dialect)
+}
+
+/**
+ * `parseChord` without the trim: the text must be the symbol exactly, as in a chord mark, so
+ * whitespace around it is an error and the error's offset counts from the start of `text`.
+ */
+export function parseChordExact(text: string, dialect: Dialect): ParseResult<Chord> {
   if (text === '') return fail('empty', 0, 0)
 
   const root = readNote(text, 0, dialect)

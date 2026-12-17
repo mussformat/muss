@@ -16,3 +16,5 @@ conformance corpus at the "reader + algebra" level.
 - `no_std` with `alloc`; NFC with the `nfc` feature (default) or the host's normalization; `serde`
   for the model and spans; the `muss` command line tool with the `cli` feature (`check`, `fmt`,
   `hash`, `--json`).
+- As `mussformat@0.1.1` does, a chord mark is the symbol exactly: whitespace other than blanks
+  inside the brackets is `bad-chord` (`parse_chord` itself still trims its input).

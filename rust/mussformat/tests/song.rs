@@ -1442,6 +1442,20 @@ fn hints_for_frequent_slips_and_the_place_of_a_chord_error() {
         })),
         ["21:5:3 error bad-chord reason=unknown-quality"]
     );
+    // The mark is the symbol exactly: whitespace other than blanks inside it is not trimmed.
+    assert_eq!(
+        lines_of(&song_text(Parts {
+            body: Some(
+                "section a\n| [\u{a0}Cx] :1 0.6\n| [C\u{3000}] :1 0.6\n| [\u{feff}C] :1 0.6"
+            ),
+            ..Parts::default()
+        })),
+        [
+            "21:4:1 error bad-chord reason=unknown-root",
+            "22:5:1 error bad-chord reason=unknown-quality",
+            "23:4:1 error bad-chord reason=unknown-root",
+        ]
+    );
     assert_eq!(
         bar_codes(&["| :1 0.6{", "| :1 0.6 :|x99"]),
         ["unclosed-effects", "bad-repeat-count"]

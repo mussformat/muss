@@ -1,6 +1,6 @@
 import type { Chord } from '../theory/chord'
 import { INTL } from '../theory/dialects'
-import { parseChord, printChord } from '../theory/symbol'
+import { parseChordExact, printChord } from '../theory/symbol'
 import type { Key } from '../theory/key'
 import type { Meter } from '../time/meter'
 import { barTicks } from '../time/meter'
@@ -436,7 +436,10 @@ class BarReader<N, T> {
     return i
   }
 
-  /** `[Am]`, `[N.C.]`: the text up to `]` (no blanks), read by `parseChord` in INTL. */
+  /**
+   * `[Am]`, `[N.C.]`: the text up to `]` (no blanks), read in INTL as the symbol exactly
+   * (untrimmed: other whitespace inside the brackets is a `bad-chord`).
+   */
   private chordMark(): PendingMark {
     const t = this.t
     const at = this.i
@@ -447,7 +450,7 @@ class BarReader<N, T> {
     this.i = k + 1
     if (!this.delimited()) this.fail('unexpected-char', this.i)
     if (symbol === 'N.C.') return { chord: null, at }
-    const r = parseChord(symbol, INTL)
+    const r = parseChordExact(symbol, INTL)
     if (!r.ok) {
       // The error counts code points; the line is indexed in UTF-16 units.
       const from = this.advance(at + 1, r.error.offset)
