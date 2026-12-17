@@ -6,7 +6,7 @@ import { songText } from './fixtures.spec-helpers'
 import { docOf, sample } from './samples.spec-helpers'
 import { songTimeline } from './timeline'
 import { chartBars, chartMusic, tabMusic, toMusic } from './to-music'
-import type { SongDoc } from './types'
+import type { SongDoc, TabNote } from './types'
 
 const chart = (body: string, form = 'a') => docOf(songText({ kind: 'chart', body, form }))
 
@@ -88,6 +88,42 @@ describe('toMusic: tab', () => {
       ],
     ])
     expect(events.filter((e) => e.value.at.bar === 0)).toHaveLength(2 * 2 * 3)
+  })
+
+  it('notes of another family have no string and fret: they are skipped, a beat of none rests', () => {
+    const tab = docOf(songText({ body: ['section a', '| :2 (0.6 2.5) 3.1'].join('\n') }))
+    const bar = tab.sections[0]!.bars[0]!
+    const [chord, single] = bar.voices[0]!
+    const key = { pitch: { step: 'C', alter: 0, octave: 4 } } as unknown as TabNote
+    // A key note among tab notes keeps the place of each (`note` is its index in the beat).
+    const mixed = {
+      ...tab,
+      sections: [
+        {
+          ...tab.sections[0]!,
+          bars: [
+            {
+              ...bar,
+              voices: [
+                [
+                  { ...chord!, notes: [key, ...chord!.notes] },
+                  { ...single!, notes: [key] },
+                ],
+              ],
+            },
+          ],
+        },
+      ],
+    } as SongDoc
+    const t = songTimeline(mixed)
+    const m = tabMusic(mixed, t)
+    expect(duration(m)).toBe(t.ticks)
+    expect(
+      perform(m).events.map((e) => [e.tick, e.value.string, e.value.fret, e.value.at.note]),
+    ).toEqual([
+      [0, 0, 0, 1],
+      [0, 1, 2, 2],
+    ])
   })
 
   it('a bar without voices rests (a chart read as tab)', () => {

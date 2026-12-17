@@ -8,7 +8,7 @@ import type { Ticks } from '../../time/ticks'
 import { formMusic, voiceOf } from '../form-music'
 import type { SongTimeline } from '../timeline'
 import type { SongChord, SongNote } from '../to-music'
-import type { SongDoc } from '../types'
+import type { SongDoc, TabNote, WorkNote } from '../types'
 
 /**
  * A `fretted` song as `Music`: a tab is positions on the strings, a chart
@@ -99,22 +99,25 @@ export function tabMusic(doc: SongDoc, t: SongTimeline): Music<SongNote> {
       ...bar.voices.map((voice, vi) =>
         seq(
           ...voice.map((beat, ki): Music<SongNote> => {
-            if (beat.notes.length === 0) return rest(beat.dur)
-            const notes = beat.notes.map((n, ni) =>
-              note<SongNote>(beat.dur, {
-                string: n.string,
-                fret: n.fret,
-                voice: voiceOf(doc.track, bar, vi),
-                ...(n.tie ? { tie: true as const } : {}),
-                ...(n.dead ? { dead: true as const } : {}),
-                ...(n.ghost ? { ghost: true as const } : {}),
-                ...(n.accent ? { accent: true as const } : {}),
-                ...(n.velocity === undefined ? {} : { velocity: n.velocity }),
-                ...(n.effects ? { effects: n.effects } : {}),
-                ...(beat.brush ? { brush: beat.brush } : {}),
-                at: { section: b.section, bar: b.bar, voice: vi, beat: ki, note: ni },
-              }),
+            // Tab notes only: a note of another family has no string and fret (a rest if none).
+            const notes = beat.notes.flatMap((n, ni) =>
+              !isTabNote(n)
+                ? []
+                : note<SongNote>(beat.dur, {
+                    string: n.string,
+                    fret: n.fret,
+                    voice: voiceOf(doc.track, bar, vi),
+                    ...(n.tie ? { tie: true as const } : {}),
+                    ...(n.dead ? { dead: true as const } : {}),
+                    ...(n.ghost ? { ghost: true as const } : {}),
+                    ...(n.accent ? { accent: true as const } : {}),
+                    ...(n.velocity === undefined ? {} : { velocity: n.velocity }),
+                    ...(n.effects ? { effects: n.effects } : {}),
+                    ...(beat.brush ? { brush: beat.brush } : {}),
+                    at: { section: b.section, bar: b.bar, voice: vi, beat: ki, note: ni },
+                  }),
             )
+            if (notes.length === 0) return rest(beat.dur)
             return notes.length === 1 ? notes[0]! : par(...notes)
           }),
         ),
@@ -122,3 +125,7 @@ export function tabMusic(doc: SongDoc, t: SongTimeline): Music<SongNote> {
     )
   })
 }
+
+const isTabNote = (n: WorkNote): n is TabNote =>
+  typeof (n as Partial<TabNote>).string === 'number' &&
+  typeof (n as Partial<TabNote>).fret === 'number'

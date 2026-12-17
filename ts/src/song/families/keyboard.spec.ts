@@ -183,6 +183,40 @@ describe('keyboard: the notes as Music', () => {
     ])
   })
 
+  it('notes of another family have no pitch: they are skipped, a beat of none rests', () => {
+    const doc = song('| rh: :2 (C4 E4) G4 & lh: :1 C3')
+    const bar = doc.sections[0]!.bars[0]!
+    const [chord, single] = bar.voices[0]!
+    const tab = { string: 0, fret: 3 } as unknown as KeyNote
+    const mixed = {
+      ...doc,
+      sections: [
+        {
+          ...doc.sections[0]!,
+          bars: [
+            {
+              ...bar,
+              voices: [
+                [
+                  { ...chord!, notes: [tab, ...chord!.notes] },
+                  { ...single!, notes: [tab] },
+                ],
+                bar.voices[1]!,
+              ],
+            },
+          ],
+        },
+      ],
+    } as SongDoc<KeyNote>
+    const t = songTimeline(mixed)
+    const events = perform(keyboardMusic(mixed, t)).events
+    expect(events.map((e) => [e.tick, e.value.midi, e.value.at.note])).toEqual([
+      [0, 60, 1],
+      [0, 64, 2],
+      [0, 48, 0],
+    ])
+  })
+
   it('the sounding pitch is MIDI, whatever the spelling', () => {
     const pitch = (text: string) =>
       song(`| rh: :1 ${text} & lh: :1 C3`).sections[0]!.bars[0]!.voices[0]![0]!.notes[0]!

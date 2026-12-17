@@ -3,7 +3,7 @@ import { note, par, rest, seq } from '../../music/music'
 import { formMusic, voiceOf } from '../form-music'
 import type { SongTimeline } from '../timeline'
 import type { NoteRef } from '../to-music'
-import type { SongDoc } from '../types'
+import type { SongDoc, WorkNote } from '../types'
 import type { KeyNote } from './keyboard'
 import { keyPitchOf } from './keyboard'
 
@@ -34,19 +34,22 @@ export function keyboardMusic(doc: SongDoc<KeyNote>, t: SongTimeline): Music<Key
       ...bar.voices.map((voice, vi) =>
         seq(
           ...voice.map((beat, ki): Music<KeyMusicNote> => {
-            if (beat.notes.length === 0) return rest(beat.dur)
             const hand = bar.labels?.[vi]
             const roll = beat.effects?.includes('roll')
-            const notes = beat.notes.map((n, ni) =>
-              note<KeyMusicNote>(beat.dur, {
-                midi: keyPitchOf(n),
-                note: n,
-                voice: voiceOf(doc.track, bar, vi),
-                ...(hand === undefined ? {} : { hand }),
-                ...(roll ? { roll: true as const } : {}),
-                at: { section: b.section, bar: b.bar, voice: vi, beat: ki, note: ni },
-              }),
+            // Keys only: a note of another family has no pitch (a rest if none).
+            const notes = beat.notes.flatMap((n, ni) =>
+              !isKeyNote(n)
+                ? []
+                : note<KeyMusicNote>(beat.dur, {
+                    midi: keyPitchOf(n),
+                    note: n,
+                    voice: voiceOf(doc.track, bar, vi),
+                    ...(hand === undefined ? {} : { hand }),
+                    ...(roll ? { roll: true as const } : {}),
+                    at: { section: b.section, bar: b.bar, voice: vi, beat: ki, note: ni },
+                  }),
             )
+            if (notes.length === 0) return rest(beat.dur)
             return notes.length === 1 ? notes[0]! : par(...notes)
           }),
         ),
@@ -54,3 +57,6 @@ export function keyboardMusic(doc: SongDoc<KeyNote>, t: SongTimeline): Music<Key
     )
   })
 }
+
+const isKeyNote = (n: WorkNote): n is KeyNote =>
+  typeof (n as Partial<KeyNote>).pitch === 'object' && (n as Partial<KeyNote>).pitch !== null
