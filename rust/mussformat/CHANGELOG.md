@@ -18,3 +18,5 @@ conformance corpus at the "reader + algebra" level.
   `hash`, `--json`).
 - As `mussformat@0.1.1` does, a chord mark is the symbol exactly: whitespace other than blanks
   inside the brackets is `bad-chord` (`parse_chord` itself still trims its input).
+- `Pitch` is `#[non_exhaustive]` (build it with `Pitch::new`): a deviation in cents can join it
+  when the format gives `requires: microtones` a meaning.

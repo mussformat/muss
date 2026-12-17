@@ -164,8 +164,12 @@ impl PitchClass {
 }
 
 /// A pitch: a spelled pitch class and an octave.
+///
+/// Built with [`Pitch::new`]: the struct is `#[non_exhaustive]` so that a deviation in cents
+/// (`requires: microtones`, reserved by the format) can join it without breaking its users.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub struct Pitch {
     /// The letter.
     pub step: Step,
