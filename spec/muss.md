@@ -510,6 +510,8 @@ first beat of each voice MUST have one (`missing-duration`).
 - Up to two dots: `.` multiplies by 3/2, `..` by 7/4.
 - Tuplets `/3 /5 /6 /7 /9`: n notes in the time of m, with m = 2, 4, 4, 4, 8 respectively (`bad-tuplet`).
 - The result MUST be a whole number of ticks at PPQ 960 (`uneven-tuplet`).
+- Numbers are spelled exactly as listed, without a leading zero: `:08` is `bad-duration`, `:8/03` is
+  `bad-tuplet`.
 
 | Spelling | Ticks |
 | --- | --- |

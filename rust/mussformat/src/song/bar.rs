@@ -82,6 +82,14 @@ fn is_letter(c: Option<&u8>) -> bool {
 
 /// The value of a run of digits as `Number` reads it, when it is small enough to matter (more
 /// than 18 significant digits: `None`, never a value of the format).
+/// A duration or a tuplet number as the grammar spells it: no leading zero (`:08` is not `:8`).
+fn spelled_value(digits: &str) -> Option<u64> {
+    if digits.len() > 1 && digits.starts_with('0') {
+        return None;
+    }
+    whole_value(digits)
+}
+
 fn whole_value(digits: &str) -> Option<u64> {
     let significant = digits.trim_start_matches('0');
     if significant.len() > 18 {
@@ -716,7 +724,7 @@ impl BarReader<'_, '_> {
     fn duration(&mut self) -> Read<Ticks> {
         let at = self.i;
         self.i += 1; // ':'
-        let value = whole_value(self.digits());
+        let value = spelled_value(self.digits());
         let value = match value {
             Some(v @ (1 | 2 | 4 | 8 | 16 | 32 | 64)) => v as u32,
             _ => {
@@ -746,7 +754,7 @@ impl BarReader<'_, '_> {
         let mut tuplet = None;
         if self.c() == Some(&b'/') {
             self.i += 1;
-            let n = whole_value(self.digits())
+            let n = spelled_value(self.digits())
                 .and_then(|n| u32::try_from(n).ok())
                 .filter(|n| tuplet_time(*n).is_some());
             match n {

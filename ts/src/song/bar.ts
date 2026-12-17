@@ -91,6 +91,11 @@ interface PendingMark {
   readonly at: number
 }
 
+/** A duration or a tuplet number as the grammar spells it: no leading zero (`:08` is not `:8`). */
+function spelled(digits: string): number {
+  return digits.length > 1 && digits.startsWith('0') ? Number.NaN : Number(digits)
+}
+
 class BarReader<N, T> {
   private i = 0
   private readonly t: string
@@ -464,7 +469,7 @@ class BarReader<N, T> {
     const t = this.t
     const at = this.i
     this.i++ // ':'
-    const value = Number(this.digits())
+    const value = spelled(this.digits())
     if (![1, 2, 4, 8, 16, 32, 64].includes(value))
       this.fail('bad-duration', at, Math.max(this.i, at + 1), undefined, ':8')
     let dots = 0
@@ -476,7 +481,7 @@ class BarReader<N, T> {
     let tuplet: number | undefined
     if (t[this.i] === '/') {
       this.i++
-      tuplet = Number(this.digits())
+      tuplet = spelled(this.digits())
       if (TUPLETS[tuplet] === undefined) this.fail('bad-tuplet', at, this.i, undefined, ':8/3')
     }
     if (!this.delimited()) this.fail('bad-duration', at, this.i + 1)

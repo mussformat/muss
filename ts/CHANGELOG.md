@@ -9,6 +9,8 @@ reports have a corpus case.
   no longer taken as known: such a section or bar attribute is `unknown-attribute`, such an effect
   is `unknown-effect` and printed back, `hash: constructor-…` is `unsupported-hash`, and
   `instrument: constructor` has no keyboard range.
+- Durations and tuplets with a leading zero (`:08`, `:8/03`) are refused (`bad-duration`,
+  `bad-tuplet`), as the grammar always said; they used to be read as `:8` and `:8/3`.
 - `parseChord` reports error positions in code points, as the specification says (a character
   outside the Basic Multilingual Plane counted 2).
 - A chord mark is read as the symbol exactly: whitespace other than blanks inside the brackets
