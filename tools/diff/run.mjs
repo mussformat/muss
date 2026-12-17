@@ -23,7 +23,7 @@ import {
   copyFileSync,
 } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, isAbsolute, join, relative, sep } from 'node:path'
 import { mutant, ROOT, seedFiles } from './mutate.mjs'
 
 const argv = process.argv.slice(2)
@@ -78,6 +78,16 @@ const clip = (x) => {
 let files = 0
 const differing = []
 
+/**
+ * The name a differing input is saved under: its path from the repository root with `/` → `__`
+ * (corpus cases of different directories share names), or its own name outside the repository
+ * (a mutant's name is unique).
+ */
+function savedName(p) {
+  const rel = relative(ROOT, p)
+  return rel.startsWith('..') || isAbsolute(rel) ? basename(p) : rel.split(sep).join('__')
+}
+
 async function compare(paths, label) {
   const [ts, rust] = await Promise.all([
     side(process.execPath, [TS, ...paths]),
@@ -89,7 +99,7 @@ async function compare(paths, label) {
     const b = rust.get(p)
     if (a !== undefined && b !== undefined && isDeepStrictEqual(a, b)) continue
     const d = firstDifference(a ?? ['MISSING'], b ?? ['MISSING'])
-    const name = `${label}-${basename(p)}`
+    const name = `${label}-${savedName(p)}`
     mkdirSync(outDir, { recursive: true })
     copyFileSync(p, join(outDir, name))
     writeFileSync(join(outDir, `${name}.ts.json`), JSON.stringify(a ?? null, null, 1))
