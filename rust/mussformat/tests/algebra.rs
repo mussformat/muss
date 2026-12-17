@@ -1861,3 +1861,110 @@ fn spans_and_errors_serialize_as_the_reference_shapes_them() {
         r#"{"code":"unknown-section","at":"c"}"#
     );
 }
+
+/// Breaks a valid song as a hand-built model might: no bars, no chords, a repeat of no passes, a
+/// volta of no pass, a negative beat, a form entry of no section, a duplicate section id.
+fn broken(mut doc: SongDoc, how: u8, at: usize) -> SongDoc {
+    let n = doc.sections.len();
+    let s = &mut doc.sections[at % n];
+    match how % 8 {
+        0 => s.bars.clear(),
+        1 => s.bars.iter_mut().for_each(|b| b.chords.clear()),
+        2 => s.bars.iter_mut().for_each(|b| {
+            if b.repeat_end.is_some() {
+                b.repeat_end = Some(0);
+            }
+        }),
+        3 => {
+            if let Some(b) = s.bars.first_mut() {
+                b.ending = vec![7];
+            }
+        }
+        4 => s
+            .bars
+            .iter_mut()
+            .flat_map(|b| b.voices.iter_mut().flatten())
+            .for_each(|beat| beat.dur = -beat.dur),
+        5 => doc.form.push("nowhere".into()),
+        6 => {
+            let copy = doc.sections[at % n].clone();
+            doc.sections.push(copy);
+        }
+        _ => s.bars.iter_mut().for_each(|b| {
+            b.chords.iter_mut().for_each(|c| c.at += 100_000);
+        }),
+    }
+    doc
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(256))]
+
+    /// Errors are data: any spot, any broken model, no panic.
+    #[test]
+    fn the_algebra_never_panics(
+        doc in song_strategy(),
+        how in any::<u8>(),
+        at in any::<usize>(),
+        spots in any::<[(u8, u8, u8); 2]>(),
+        tick in any::<i64>(),
+    ) {
+        let bad = broken(doc.clone(), how, at);
+        let spot = |(a, b, p): (u8, u8, u8)| Spot::new(usize::from(a % 8), usize::from(b % 12), u32::from(p % 4));
+        let span = Span { from: spot(spots[0]), to: spot(spots[1]) };
+        let r = prop_ref();
+        for d in [&doc, &bad] {
+            let _ = slice(d, span, Some(&r));
+            let _ = slice(d, whole(d), None);
+            let _ = to_music(d, None);
+            let _ = concat(d, &bad);
+            let _ = concat(&bad, d);
+            let _ = concat_all(d, &[bad.clone(), doc.clone()]);
+            let _ = repeat_song(d, 3);
+            if let Ok(t) = song_timeline(d) {
+                let _ = chart_bars(&t);
+                let _ = chart_music(d, &t);
+                let _ = tab_music(d, &t);
+                let _ = mussformat::keyboard_music(d, &t);
+                let _ = span_of_entries(&t, at % 5, usize::from(spots[0].0 % 5));
+                let _ = span_of_bars(d, &t, at % 5, usize::from(spots[0].1 % 9), usize::from(spots[1].1 % 9));
+                let _ = spot_index(&t, span.from);
+                let _ = spot_at(&t, at % 50);
+                if let Ok(piece) = slice(d, whole(d), Some(&r)) {
+                    let source = |q: &SongRef| (q.song == r.song).then(|| bad.clone());
+                    let _ = origin_of(&piece, tick, source, None);
+                    let _ = span_of_origin(&piece, source);
+                    let _ = span_of_origin(&broken(piece.clone(), how.wrapping_add(1), at), source);
+                }
+            }
+            let mut work = embed(d);
+            work.arrangements.push(mussformat::Arrangement { id: "b".into(), follows: Some(d.arrangement.clone()), ..work.arrangements[0].clone() });
+            let ids: Vec<String> = d.sections.iter().map(|s| s.id.clone()).collect();
+            let by: Vec<(&str, &str)> = ids.iter().map(|s| (s.as_str(), "b")).collect();
+            let _ = mix(&work, &d.arrangement, &by);
+        }
+    }
+}
+
+/// Where the reference fails on a model the reader refuses, the crate answers: a chart cut with no
+/// chord before it starts with N.C.; a section of `b` without bars is not stamped.
+#[test]
+fn models_the_reader_refuses_still_slice_and_concatenate() {
+    let mut doc = chart("section a strum=DDDD\n| [Am]\n| [C]", "a");
+    doc.sections[0]
+        .bars
+        .iter_mut()
+        .for_each(|b| b.chords.clear());
+    let t = song_timeline(&doc).unwrap();
+    let piece = slice(&doc, span_of(&t, 1, 2), None).unwrap();
+    assert_eq!(
+        piece.sections[0].bars[0].chords,
+        [ChordMark { at: 0, chord: None }]
+    );
+    let a = tab("section a\n| :1 0.6", "a");
+    let mut b = a.clone();
+    b.tempo = 60;
+    b.sections[0].bars.clear();
+    let ab = concat(&a, &b).unwrap();
+    assert!(ab.sections[1].bars.is_empty());
+}
