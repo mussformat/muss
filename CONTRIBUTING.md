@@ -17,9 +17,12 @@ and its readers: TypeScript in `ts/`, Rust in `rust/` (Python and Go are planned
 ## Running the readers
 
 ```sh
-cd ts && npm ci && npm run coverage          # TypeScript: unit tests and the corpus
-cd rust && cargo test                        # Rust: unit tests and the corpus
-node tools/diff/run.mjs --corpus --mutants 3000   # both readers agree (tools/diff/README.md)
+(cd ts && npm ci && npm run coverage)                   # TypeScript: unit tests and the corpus
+(cd rust && cargo test --all-features)                  # Rust: unit tests and the corpus
+# Both readers agree (tools/diff/README.md); the harness runs the built readers:
+(cd ts && npm run build)
+(cd rust && cargo build --release --example diff --features serde)
+node tools/diff/run.mjs --corpus --mutants 3000 --seed 1
 ```
 
 Commit messages: one line, imperative, in English.
