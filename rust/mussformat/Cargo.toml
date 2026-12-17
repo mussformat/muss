@@ -5,6 +5,8 @@ description = "The muss music format: read, check and print a work, its hashes, 
 readme = "README.md"
 keywords = ["music", "notation", "tablature", "parser", "muss"]
 categories = ["parser-implementations", "multimedia::audio", "no-std"]
+# The tests read the corpus at the repository root, which a published crate does not carry.
+include = ["src/**", "README.md", "CHANGELOG.md", "LICENSE"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
