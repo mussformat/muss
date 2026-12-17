@@ -258,6 +258,17 @@ fn usage_errors_exit_2() {
     ] {
         assert_eq!(muss(args).status.code(), Some(2), "{args:?}");
     }
+    // Without arguments the usage goes to the standard error, as for every usage error.
+    let o = muss(&[]);
+    assert_eq!(
+        (stdout(&o), stderr(&o).contains("muss check")),
+        (String::new(), true)
+    );
+    // After `--`, `--help` is a file name.
+    let o = muss(&["check", "--", "--help"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(stdout(&o), "");
+    assert!(stderr(&o).starts_with("muss: --help: "), "{}", stderr(&o));
     let o = muss(&["--help"]);
     assert_eq!(o.status.code(), Some(0));
     assert!(stdout(&o).contains("muss check"));
@@ -268,4 +279,87 @@ fn usage_errors_exit_2() {
         stdout(&o),
         format!("muss {} (format muss 1)\n", env!("CARGO_PKG_VERSION"))
     );
+}
+
+/// A scratch directory of its own for a test.
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("muss-cli-{}-{name}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn a_file_that_cannot_be_read_is_reported_and_the_others_are_done() {
+    let good = valid("effects.muss");
+    let bad = root().join("corpus/invalid/bad-hash/short.muss");
+    let missing = root().join("corpus/no-such-file.muss");
+    let o = muss(&["check", path(&good), path(&bad), path(&missing)]);
+    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(
+        stdout(&o),
+        format!("{}:19:9:10 error bad-hash\n", path(&bad))
+    );
+    assert!(
+        stderr(&o).starts_with(&format!("muss: {}: ", path(&missing))),
+        "{}",
+        stderr(&o)
+    );
+    let o = muss(&["check", "--json", path(&missing), path(&bad)]);
+    assert_eq!(o.status.code(), Some(2));
+    let json: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(json[0]["ok"], false);
+    assert!(json[0]["error"].is_string());
+    assert_eq!(json[1]["issues"][0]["code"], "bad-hash");
+}
+
+#[test]
+fn fmt_write_goes_on_after_a_missing_file_and_lists_what_it_rewrote() {
+    let dir = scratch("write-gone");
+    let a = dir.join("a.muss");
+    let gone = dir.join("gone.muss");
+    fs::copy(valid("crlf-bom-comments.muss"), &a).unwrap();
+    let o = muss(&["fmt", "--write", path(&a), path(&gone)]);
+    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(stdout(&o), format!("{}\n", path(&a)));
+    assert!(stderr(&o).starts_with(&format!("muss: {}: ", path(&gone))));
+    assert_eq!(
+        fs::read_to_string(&a).unwrap(),
+        fs::read_to_string(valid("crlf-bom-comments.expected.muss")).unwrap()
+    );
+    assert!(!gone.exists());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_text_that_is_not_utf8_is_refused_by_every_command() {
+    let dir = scratch("not-utf8");
+    let file = dir.join("latin1.muss");
+    let mut bytes = fs::read(valid("effects.expected.muss")).unwrap();
+    let at = bytes.iter().position(|&b| b == b'\n').unwrap() + 1;
+    bytes.insert(at, 0xE9); // `é` in Latin-1
+    fs::write(&file, &bytes).unwrap();
+    let message = format!("muss: {}: not UTF-8 at byte {at}\n", path(&file));
+    for args in [
+        &["check"][..],
+        &["fmt"][..],
+        &["fmt", "--check"][..],
+        &["fmt", "--write"][..],
+        &["hash"][..],
+    ] {
+        let mut args = args.to_vec();
+        args.push(path(&file));
+        let o = muss(&args);
+        assert_eq!(
+            (o.status.code(), stdout(&o), stderr(&o)),
+            (Some(2), String::new(), message.clone()),
+            "{args:?}"
+        );
+    }
+    assert_eq!(fs::read(&file).unwrap(), bytes, "fmt --write left it alone");
+    let o = muss_stdin(&["check", "-"], &bytes);
+    assert_eq!(
+        (o.status.code(), stderr(&o)),
+        (Some(2), format!("muss: -: not UTF-8 at byte {at}\n"))
+    );
+    fs::remove_dir_all(&dir).unwrap();
 }

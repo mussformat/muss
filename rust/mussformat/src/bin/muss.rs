@@ -6,8 +6,10 @@
 //! muss hash [--json] FILE
 //! ```
 //!
-//! `-` reads the standard input. Exit status: 0 on success, 1 when a work has errors (or `fmt
-//! --check` finds a text that is not canonical), 2 on a usage or input/output error.
+//! `-` reads the standard input. A file that cannot be read, or is not UTF-8, is reported on the
+//! standard error and the other files are still done. Exit status, the worst over the files: 0 on
+//! success, 1 when a work has errors (or `fmt --check` finds a text that is not canonical), 2 on a
+//! usage or input/output error.
 
 use std::fmt::Write as _;
 use std::io::{Read, Write};
@@ -28,7 +30,9 @@ Usage:
   muss hash [--json] FILE                give the arrangement revs and hashes and the file hash
   muss --help | --version
 
-FILE `-` is the standard input.
+FILE `-` is the standard input. A file must be UTF-8: one that is not, or that cannot be read
+or written, is reported on the standard error (`muss: FILE: ...`; with --json also as
+{\"file\", \"ok\": false, \"error\"}) and the other files are still done.
 
 check   One line per issue: FILE:LINE:COL:LEN SEVERITY CODE [ARG=VALUE ...] (columns and
         lengths in Unicode code points). Exits 1 when a work has an error.
@@ -40,7 +44,8 @@ hash    One line per arrangement, `ID REV HASH`, then `file HASH`; --json prints
 
 --json  Machine output (one JSON document on the standard output).
 
-Exit status: 0 success, 1 errors or not canonical, 2 usage or input/output error.
+Exit status, the worst over the files: 0 success, 1 errors or not canonical, 2 usage or
+input/output error.
 ";
 
 /// What went wrong outside the works themselves: the exit status 2.
@@ -49,7 +54,7 @@ struct Fail(String);
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match run(&args) {
-        Ok(code) => code,
+        Ok(code) => ExitCode::from(code),
         Err(Fail(message)) => {
             eprintln!("muss: {message}");
             ExitCode::from(2)
@@ -100,16 +105,18 @@ fn options(args: &[String], allowed: &[&str]) -> Result<Options, Fail> {
     Ok(o)
 }
 
-fn run(args: &[String]) -> Result<ExitCode, Fail> {
+fn run(args: &[String]) -> Result<u8, Fail> {
     let Some(command) = args.first() else {
-        print!("{HELP}");
-        return Ok(ExitCode::from(2));
+        eprint!("{HELP}");
+        return Ok(2);
     };
     let rest = &args[1..];
+    // After `--` every argument is a file, `--help` too.
+    let options_part = rest.split(|a| a == "--").next().unwrap_or_default();
     match command.as_str() {
         "--help" | "-h" | "help" => {
             print!("{HELP}");
-            Ok(ExitCode::SUCCESS)
+            Ok(0)
         }
         "--version" | "-V" => {
             println!(
@@ -117,11 +124,11 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
                 env!("CARGO_PKG_VERSION"),
                 mussformat::FORMAT
             );
-            Ok(ExitCode::SUCCESS)
+            Ok(0)
         }
-        _ if rest.iter().any(|a| a == "--help" || a == "-h") => {
+        "check" | "fmt" | "hash" if options_part.iter().any(|a| a == "--help" || a == "-h") => {
             print!("{HELP}");
-            Ok(ExitCode::SUCCESS)
+            Ok(0)
         }
         "check" => check(&options(rest, &["--json"])?),
         "fmt" => {
@@ -145,16 +152,31 @@ fn run(args: &[String]) -> Result<ExitCode, Fail> {
     }
 }
 
-/// The text of a file, or of the standard input for `-`; bytes that are not UTF-8 become U+FFFD.
-fn read(file: &str) -> Result<String, Fail> {
+/// The text of a file, or of the standard input for `-`. A text that is not UTF-8 is refused, never
+/// decoded lossily: the error names the first byte (from 0) that is not.
+fn read(file: &str) -> Result<String, String> {
     let mut bytes = Vec::new();
     let done = if file == "-" {
         std::io::stdin().read_to_end(&mut bytes).map(|_| ())
     } else {
         std::fs::File::open(file).and_then(|mut f| f.read_to_end(&mut bytes).map(|_| ()))
     };
-    done.map_err(|e| Fail(format!("{file}: {e}")))?;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    done.map_err(|e| e.to_string())?;
+    String::from_utf8(bytes)
+        .map_err(|e| format!("not UTF-8 at byte {}", e.utf8_error().valid_up_to()))
+}
+
+/// Reports a file that could not be read or written: the exit status 2.
+fn file_error(file: &str, message: &str, json: bool, docs: &mut Vec<String>) -> u8 {
+    eprintln!("muss: {file}: {message}");
+    if json {
+        docs.push(format!(
+            "{{\"file\":{},\"ok\":false,\"error\":{}}}",
+            json_str(file),
+            json_str(message)
+        ));
+    }
+    2
 }
 
 fn parse(text: &str) -> Result<ParsedWork, Vec<SongIssue>> {
@@ -176,24 +198,29 @@ fn out(text: &str) -> Result<(), Fail> {
         .map_err(|e| Fail(format!("standard output: {e}")))
 }
 
-fn status(failed: bool) -> ExitCode {
-    if failed {
-        ExitCode::FAILURE
-    } else {
-        ExitCode::SUCCESS
-    }
+/// Prints the JSON document of the files, one per run.
+fn out_json(docs: &[String]) -> Result<(), Fail> {
+    out(&format!("[{}]\n", docs.join(",")))
 }
 
-fn check(o: &Options) -> Result<ExitCode, Fail> {
-    let mut failed = false;
-    let mut text = String::new();
+fn check(o: &Options) -> Result<u8, Fail> {
+    let mut code = 0;
     let mut docs = Vec::new();
     for file in &o.files {
-        let (ok, issues) = match parse(&read(file)?) {
+        let source = match read(file) {
+            Ok(source) => source,
+            Err(message) => {
+                code = code.max(file_error(file, &message, o.json, &mut docs));
+                continue;
+            }
+        };
+        let (ok, issues) = match parse(&source) {
             Ok(p) => (true, p.warnings),
             Err(issues) => (false, issues),
         };
-        failed |= !ok;
+        if !ok {
+            code = code.max(1);
+        }
         if o.json {
             docs.push(format!(
                 "{{\"file\":{},\"ok\":{ok},\"issues\":{}}}",
@@ -201,16 +228,17 @@ fn check(o: &Options) -> Result<ExitCode, Fail> {
                 json_issues(&issues)
             ));
         } else {
+            let mut text = String::new();
             for i in &issues {
                 let _ = writeln!(text, "{file}:{}", i.line_text());
             }
+            out(&text)?;
         }
     }
     if o.json {
-        text = format!("[{}]\n", docs.join(","));
+        out_json(&docs)?;
     }
-    out(&text)?;
-    Ok(status(failed))
+    Ok(code)
 }
 
 fn issue_report(file: &str, issues: &[SongIssue]) {
@@ -219,16 +247,21 @@ fn issue_report(file: &str, issues: &[SongIssue]) {
     }
 }
 
-fn fmt(o: &Options) -> Result<ExitCode, Fail> {
-    let mut failed = false;
-    let mut text = String::new();
+fn fmt(o: &Options) -> Result<u8, Fail> {
+    let mut code = 0;
     let mut docs = Vec::new();
     for file in &o.files {
-        let source = read(file)?;
+        let source = match read(file) {
+            Ok(source) => source,
+            Err(message) => {
+                code = code.max(file_error(file, &message, o.json, &mut docs));
+                continue;
+            }
+        };
         let printed = match parse(&source) {
             Ok(p) => print_work(&p.work, &print_opts()),
             Err(issues) => {
-                failed = true;
+                code = code.max(1);
                 if o.json {
                     docs.push(format!(
                         "{{\"file\":{},\"ok\":false,\"issues\":{}}}",
@@ -243,10 +276,13 @@ fn fmt(o: &Options) -> Result<ExitCode, Fail> {
         };
         let canonical = printed == source;
         if o.write && !canonical {
-            std::fs::write(file, &printed).map_err(|e| Fail(format!("{file}: {e}")))?;
+            if let Err(e) = std::fs::write(file, &printed) {
+                code = code.max(file_error(file, &e.to_string(), o.json, &mut docs));
+                continue;
+            }
         }
         if o.check && !canonical {
-            failed = true;
+            code = code.max(1);
         }
         if o.json {
             let mut doc = format!(
@@ -262,22 +298,28 @@ fn fmt(o: &Options) -> Result<ExitCode, Fail> {
             docs.push(doc);
         } else if o.check || o.write {
             if !canonical {
-                let _ = writeln!(text, "{file}");
+                out(&format!("{file}\n"))?;
             }
         } else {
-            text.push_str(&printed);
+            out(&printed)?;
         }
     }
     if o.json {
-        text = format!("[{}]\n", docs.join(","));
+        out_json(&docs)?;
     }
-    out(&text)?;
-    Ok(status(failed))
+    Ok(code)
 }
 
-fn hash(o: &Options) -> Result<ExitCode, Fail> {
+fn hash(o: &Options) -> Result<u8, Fail> {
     let file = &o.files[0];
-    let parsed = match parse(&read(file)?) {
+    let source = match read(file) {
+        Ok(source) => source,
+        Err(message) => {
+            eprintln!("muss: {file}: {message}");
+            return Ok(2);
+        }
+    };
+    let parsed = match parse(&source) {
         Ok(p) => p,
         Err(issues) => {
             if o.json {
@@ -289,7 +331,7 @@ fn hash(o: &Options) -> Result<ExitCode, Fail> {
             } else {
                 issue_report(file, &issues);
             }
-            return Ok(ExitCode::FAILURE);
+            return Ok(1);
         }
     };
     let work = &parsed.work;
@@ -328,7 +370,7 @@ fn hash(o: &Options) -> Result<ExitCode, Fail> {
         let _ = writeln!(text, "file {}", hashes.file);
     }
     out(&text)?;
-    Ok(ExitCode::SUCCESS)
+    Ok(0)
 }
 
 /// A JSON string literal.
