@@ -169,7 +169,7 @@ export function sectionHeader(
     const value = eq === -1 ? undefined : tok.slice(eq + 1)
     const vs = s + eq + 1
     if (!NAME.test(key)) return bad(s)
-    if (attrs[key]) {
+    if (Object.hasOwn(attrs, key)) {
       at('duplicate-attribute', s, s + key.length, { key })
       continue
     }

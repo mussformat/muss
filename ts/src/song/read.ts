@@ -208,7 +208,7 @@ export const CLOSED_LISTS: Readonly<Record<string, readonly string[]>> = {
 const ASPECTS = CLOSED_LISTS.computed!
 const EXT = /^x-[a-z0-9]+(?:-[a-z0-9]+)*$/
 const HASH = /^([a-z0-9]+)-([0-9a-f]+)$/
-const HASH_ALGS: Readonly<Record<string, number>> = { sha256: 64 }
+const HASH_ALGS: ReadonlyMap<string, number> = new Map([['sha256', 64]])
 
 /** Where things are, for the semantic diagnostics and for writing `hash:` lines in place. */
 export interface WorkSource {
@@ -1041,7 +1041,7 @@ function hashOf(lines: Map<string, KeyLine>, k: string, at: At): string | undefi
     at('bad-hash', kv.valueSpan, undefined, 'sha256-…')
     return undefined
   }
-  const digits = HASH_ALGS[m[1]!]
+  const digits = HASH_ALGS.get(m[1]!)
   if (digits === undefined) at('unsupported-hash', kv.valueSpan, { alg: m[1]! })
   else if (m[2]!.length !== digits) at('bad-hash', kv.valueSpan)
   return kv.value

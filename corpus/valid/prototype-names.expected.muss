@@ -1,0 +1,23 @@
+muss 1
+
+meta
+  id: prototype-names
+  title: Names a JavaScript object has of its own
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test tab, 2026
+  tempo: 100
+  meter: 4/4
+
+track guitar
+  family: fretted
+  instrument: guitar-6-std
+  tuning: E2 A2 D3 G3 B3 E4
+  capo: 0
+  frets: 24
+
+arrangement tab
+  track: guitar
+section constructor constructor=1
+| constructor=2 :8 0.6{constructor} 0.6{toString} 0.6{valueOf} 0.6{hasOwnProperty} 0.5{isPrototypeOf} 0.5{propertyIsEnumerable} 0.5{toLocaleString} 0.5
+form constructor

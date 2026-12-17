@@ -279,7 +279,7 @@ class BarReader<N, T> {
           this.fail('misplaced-attribute', s, this.i, { key })
         if (t[this.i] !== '=') this.fail('unexpected-char', s)
         if (content) this.fail('attribute-after-content', s, this.i, { key })
-        if (attrs[key]) this.fail('duplicate-attribute', s, this.i, { key })
+        if (Object.hasOwn(attrs, key)) this.fail('duplicate-attribute', s, this.i, { key })
         this.i++
         const vs = this.i
         while (this.i < t.length && !isBlank(t[this.i])) this.i++

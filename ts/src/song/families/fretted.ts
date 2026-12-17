@@ -24,27 +24,28 @@ export function stringLabelOf(index: number, strings: number): number {
 }
 
 /** Frequent slips → what was probably meant. */
-const EFFECT_HINTS: Readonly<Record<string, string>> = {
-  p: 'h',
-  ho: 'h',
-  po: 'h',
-  s: 'sl',
-  bend: 'b',
-  vib: 'v',
-  PM: 'pm',
-  harm: 'nh',
-  let: 'lr',
-}
-const NOTE_KEYS: Readonly<Record<string, TabEffect['kind']>> = {
-  h: 'legato',
-  sl: 'slide',
-  v: 'vibrato',
-  nh: 'harmonic',
-  pm: 'palmMute',
-  lr: 'letRing',
-}
-const KIND_KEYS: Readonly<Partial<Record<TabEffect['kind'], string>>> = Object.fromEntries(
-  Object.entries(NOTE_KEYS).map(([k, v]) => [v, k]),
+// Maps, not records: an effect key is the author's text (`{constructor}` is not a key here).
+const EFFECT_HINTS: ReadonlyMap<string, string> = new Map([
+  ['p', 'h'],
+  ['ho', 'h'],
+  ['po', 'h'],
+  ['s', 'sl'],
+  ['bend', 'b'],
+  ['vib', 'v'],
+  ['PM', 'pm'],
+  ['harm', 'nh'],
+  ['let', 'lr'],
+])
+const NOTE_KEYS: ReadonlyMap<string, TabEffect['kind']> = new Map([
+  ['h', 'legato'],
+  ['sl', 'slide'],
+  ['v', 'vibrato'],
+  ['nh', 'harmonic'],
+  ['pm', 'palmMute'],
+  ['lr', 'letRing'],
+])
+const KIND_KEYS: ReadonlyMap<TabEffect['kind'], string> = new Map(
+  [...NOTE_KEYS].map(([k, v]) => [v, k]),
 )
 const BEAT_KEYS: ReadonlySet<string> = new Set(['bd', 'bu', 'sd', 'su'])
 const ALL_KEYS = [
@@ -144,7 +145,7 @@ function readNote(
       strength = { ...strength, ...readStrength(f, io) }
       continue
     }
-    const kind = NOTE_KEYS[f.key]
+    const kind = NOTE_KEYS.get(f.key)
     const known = kind !== undefined || ['t', 'x', 'g', 'b', 'br'].includes(f.key)
     if (known && f.key !== 'b' && f.key !== 'br' && f.args.length > 0)
       io.fail('bad-effect', f.at, f.end, { effect: f.key })
@@ -183,7 +184,7 @@ function readNote(
         f.at,
         f.end,
         { effect: f.key },
-        EFFECT_HINTS[f.key] ?? nearKey(f.key),
+        EFFECT_HINTS.get(f.key) ?? nearKey(f.key),
       )
     effects.push({ kind: 'unknown', text: [f.key, ...f.args].join(' ') })
   }
@@ -211,7 +212,7 @@ function noteEffects(n: TabNote): string[] {
   for (const e of n.effects ?? []) {
     if (e.kind === 'bend') fx.push(`${e.release ? 'br' : 'b'} ${e.semitones}`)
     else if (e.kind === 'unknown') fx.push(e.text)
-    else fx.push(KIND_KEYS[e.kind]!)
+    else fx.push(KIND_KEYS.get(e.kind)!)
   }
   return fx
 }
