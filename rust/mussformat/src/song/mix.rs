@@ -97,8 +97,8 @@ fn fail(code: MixErrorCode, at: &str) -> MixError {
 }
 
 /// The form of arrangement `base` of `work`, each section listed in `by_section` (section id,
-/// arrangement id) taken from that arrangement. The pairs are checked in their order (the reference
-/// takes a record: its own keys in insertion order); a section listed twice takes the last.
+/// arrangement id) taken from that arrangement. The pairs work like the reference's `MixChoice`
+/// pairs: they are checked in their order, and the last pair for a section wins.
 pub fn mix(work: &WorkDoc, base: &str, by_section: &[(&str, &str)]) -> MixResult {
     let Some(lead) = arrangement(work, base) else {
         return Err(fail(MixErrorCode::UnknownArrangement, base));
