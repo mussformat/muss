@@ -123,6 +123,57 @@ describe('mix', () => {
     })
   })
 
+  it('pairs keep the order of the caller and the last choice of a section wins, as a Map does', () => {
+    const pairs: [string, string][] = [
+      ['a', 'full'],
+      ['b', 'full'],
+      ['a', 'melody'],
+    ]
+    const r = mix(work, 'melody', pairs)
+    expect(r.ok && r.value.sections.map((s) => s.origin?.arrangement)).toEqual([
+      'melody',
+      'full',
+      'melody',
+    ])
+    expect(mix(work, 'melody', new Map(pairs))).toEqual(r)
+    // Checked in order: the first bad pair is named.
+    expect(
+      mix(work, 'melody', [
+        ['b', 'other'],
+        ['c', 'full'],
+      ]),
+    ).toEqual({ ok: false, code: 'unaligned', at: 'other' })
+    expect(
+      mix(work, 'melody', [
+        ['c', 'full'],
+        ['b', 'other'],
+      ]),
+    ).toEqual({ ok: false, code: 'unknown-section', at: 'c' })
+  })
+
+  it('a section named `constructor` mixes like any other', () => {
+    const renamed = parseWork(
+      mussText({
+        tracks: TRACKS,
+        arrangements: ARRANGEMENTS.replace(/\ba\b/g, 'constructor'),
+      }),
+    )
+    if (!renamed.ok) throw new Error(renamed.issues.map((i) => i.code).join())
+    const w = renamed.work as WorkDoc<TabNote>
+    const r = mix(w, 'melody', { b: 'full' })
+    expect(r.ok && r.value.sections.map((s) => s.origin?.arrangement)).toEqual([
+      'melody',
+      'full',
+      'melody',
+    ])
+    const all = mix(w, 'melody', { constructor: 'full' })
+    expect(all.ok && all.value.sections.map((s) => s.origin?.arrangement)).toEqual([
+      'full',
+      'melody',
+      'full',
+    ])
+  })
+
   it('an empty form mixes to the base itself', () => {
     const [melody, ...rest] = work.arrangements
     const empty = { ...work, arrangements: [{ ...melody!, form: [] }, ...rest] }

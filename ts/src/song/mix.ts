@@ -21,17 +21,26 @@ export type MixResult =
   | { readonly ok: false; readonly code: MixError; readonly at: string }
   | { readonly ok: false; readonly code: ConcatError }
 
+/**
+ * Which arrangement plays a section: pairs `[section, arrangement]` (or a `Map`), checked in their
+ * order, the last pair of a section wins; or a record — its own keys, in JavaScript's key order
+ * (integer-like keys first), so pairs are what keeps the caller's order.
+ */
+export type MixChoice = Iterable<readonly [string, string]> | Readonly<Record<string, string>>
+
 /** The algebra is on fretted songs; a work of opaque notes is not mixed yet. */
-export function mix(
-  work: WorkDoc<TabNote>,
-  base: string,
-  bySection: Readonly<Record<string, string>>,
-): MixResult {
+export function mix(work: WorkDoc<TabNote>, base: string, bySection: MixChoice): MixResult {
   const lead = arrangement(work, base)
   if (!lead) return { ok: false, code: 'unknown-arrangement', at: base }
   const rev = skeletonRev(lead)
+  const pairs: readonly (readonly [string, string])[] =
+    Symbol.iterator in bySection
+      ? [...(bySection as Iterable<readonly [string, string]>)]
+      : Object.entries(bySection as Readonly<Record<string, string>>)
+  // A map, not a record: a section id is the author's text (`constructor` is not a key here).
+  const chosen = new Map(pairs)
   const songs = new Map<string, SongDoc>([[base, lead]])
-  for (const [section, id] of Object.entries(bySection)) {
+  for (const [section, id] of pairs) {
     if (!lead.sections.some((s) => s.id === section))
       return { ok: false, code: 'unknown-section', at: section }
     if (songs.has(id)) continue
@@ -43,7 +52,7 @@ export function mix(
     songs.set(id, song)
   }
 
-  const pick = (at: number) => bySection[lead.form[at]!] ?? base
+  const pick = (at: number) => chosen.get(lead.form[at]!) ?? base
   const pieces: SongDoc[] = []
   for (let from = 0; from < lead.form.length;) {
     const id = pick(from)
