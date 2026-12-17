@@ -37,13 +37,14 @@ interface Mapped {
 }
 
 function mapper(fragment: SongDoc, t: SongTimeline, source: SongSource) {
-  // One lookup per song revision: a source may build a new `SongDoc` on every call.
+  // One lookup per song revision — song, arrangement and rev, the whole ref: a source may build a
+  // new `SongDoc` on every call.
   const timelines = new Map<string, SongTimeline | undefined>()
   return (i: number): Mapped | undefined => {
     const b = t.bars[i]!
     const o = fragment.sections[b.section]!.origin
     if (!o) return undefined
-    const key = `${o.song}@${o.rev}`
+    const key = JSON.stringify([o.song, o.arrangement ?? null, o.rev])
     if (!timelines.has(key)) {
       const doc = source(o)
       timelines.set(key, doc && songTimeline(doc))

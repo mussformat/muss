@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { concatAll, slice } from './algebra'
 import { mix } from './mix'
+import { originOf, spanOfOrigin } from './origin'
 import { mussText } from './muss.spec-helpers'
 import { parseWork } from './parse-work'
 import { arrangement, skeletonRev } from './project'
 import { meaning } from './same-music.spec-helpers'
-import type { SongDoc, TabNote, WorkDoc } from './types'
+import { songTimeline } from './timeline'
+import type { SongDoc, SongRef, TabNote, WorkDoc } from './types'
 
 const TRACKS = [
   'track guitar',
@@ -178,5 +180,29 @@ describe('mix', () => {
     const [melody, ...rest] = work.arrangements
     const empty = { ...work, arrangements: [{ ...melody!, form: [] }, ...rest] }
     expect(mix(empty, 'melody', {})).toEqual({ ok: true, value: arrangement(empty, 'melody') })
+  })
+})
+
+describe('the origins of a mix', () => {
+  it('a source is asked once per song, arrangement and rev: aligned arrangements share a rev', () => {
+    const r = mix(work, 'melody', { b: 'full' })
+    if (!r.ok) throw new Error(r.code)
+    const asked: (string | undefined)[] = []
+    // Only the melody is at hand: the bars from `full` have no reachable origin.
+    const melodyOnly = (q: SongRef) => {
+      asked.push(q.arrangement)
+      return q.arrangement === 'melody' ? song('melody') : undefined
+    }
+    expect(spanOfOrigin(r.value, melodyOnly)).toBeUndefined()
+    expect(asked).toEqual(['melody', 'full'])
+    const t = songTimeline(r.value)
+    const places = t.bars.map((b) => originOf(r.value, b.start, melodyOnly, t)?.arrangement)
+    expect(places).toEqual(['melody', undefined, 'melody'])
+    const both = (q: SongRef) => (q.arrangement === undefined ? undefined : song(q.arrangement))
+    expect(spanOfOrigin(r.value, both)?.map((o) => o.ref.arrangement)).toEqual([
+      'melody',
+      'full',
+      'melody',
+    ])
   })
 })
