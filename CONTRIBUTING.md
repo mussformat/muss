@@ -19,6 +19,7 @@ and its readers: TypeScript in `ts/`, Rust in `rust/` (Python and Go are planned
 ```sh
 cd ts && npm ci && npm run coverage          # TypeScript: unit tests and the corpus
 cd rust && cargo test                        # Rust: unit tests and the corpus
+node tools/diff/run.mjs --corpus --mutants 3000   # both readers agree (tools/diff/README.md)
 ```
 
 Commit messages: one line, imperative, in English.
