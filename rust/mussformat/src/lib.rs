@@ -8,13 +8,14 @@
 //! [`SongDoc`], [`work_hashes`] and [`skeleton_rev`] give the facts every reader agrees on.
 //!
 //! The notes in ticks: [`to_music`] (tab and chart), [`keyboard_music`]. With the `algebra` feature
-//! (default), the song algebra: [`slice`], [`concat`], [`concat_all`], [`repeat_song`],
+//! (default), the song algebra: [`slice()`], [`concat()`], [`concat_all`], [`repeat_song`],
 //! [`empty_song`], [`mix`], [`origin_of`], [`span_of_origin`] over [`Span`]s of played bars.
 //!
 //! The music model and the theory it needs: pitches, keys, chords in INTL, meters, tempo, ticks,
 //! music as an algebra and strum patterns. The step of a strum pattern is [`PatternStep`], apart
 //! from a pitch's [`Step`].
 #![no_std]
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
 
 extern crate alloc;
 #[cfg(feature = "std")]

@@ -72,7 +72,8 @@ versioned separately.
 | [`corpus/`](corpus/README.md) | the conformance corpus: a reader in any language passes it |
 | [`samples/`](samples/) | sample works |
 | [`ts/`](ts/README.md) | the reference reader in TypeScript — npm [`mussformat`](https://www.npmjs.com/package/mussformat) |
-| [`rust/`](rust/) | the reader in Rust — crate `mussformat` (in progress) |
+| [`rust/`](rust/mussformat/README.md) | the reader in Rust — crate `mussformat`, and the `muss` command line tool |
+| [`tools/diff/`](tools/diff/README.md) | the differential harness: TypeScript and Rust on the same inputs |
 
 Readers in Python and Go are planned, in `python/` and `go/`; each passes the same corpus.
 
@@ -87,7 +88,7 @@ A reader is conformant at one of two levels:
 | Implementation | Level |
 | --- | --- |
 | TypeScript (`ts/`) | reader + algebra |
-| Rust (`rust/`) | in progress |
+| Rust (`rust/`) | reader + algebra |
 
 ## TypeScript
 

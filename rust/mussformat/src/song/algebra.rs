@@ -87,10 +87,10 @@ impl fmt::Display for ConcatError {
     }
 }
 
-/// The result of [`concat`]: the song, or why not.
+/// The result of [`concat()`]: the song, or why not.
 pub type ConcatResult = Result<SongDoc, ConcatError>;
 
-/// A song with no sections: the identity of [`concat`] (its track and notation still count).
+/// A song with no sections: the identity of [`concat()`] (its track and notation still count).
 pub fn empty(like: &SongDoc) -> SongDoc {
     SongDoc {
         sections: Vec::new(),

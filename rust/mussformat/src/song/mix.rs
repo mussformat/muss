@@ -2,8 +2,8 @@
 //! `mix(work, "melody", &[("chorus", "full")])` plays the form of `melody`, its choruses from `full`.
 //!
 //! Law W4 is the definition: the form of `base` cut into runs of entries that come from one
-//! arrangement, each run [`slice`]d from that arrangement's projection, the pieces
-//! [`concat`](super::algebra::concat)enated. So sections keep where they came from in `origin`, and
+//! arrangement, each run [`slice()`]d from that arrangement's projection, the pieces
+//! [`concat()`](super::algebra::concat)enated. So sections keep where they came from in `origin`, and
 //! the arrangements must be aligned (equal skeleton `rev`, otherwise `unaligned`), of one instrument
 //! and notation (`incompatible-*`, as `concat`). An error names the section or arrangement in `at`.
 

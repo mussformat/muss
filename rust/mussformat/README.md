@@ -10,6 +10,30 @@ read, check and print a work, its hashes and skeleton `rev`, the timeline and th
 Features: `std` (default; without it the crate needs only `alloc`), `nfc` (default), `algebra`
 (default), `serde`, `cli`.
 
+## Reading a work
+
+```rust
+use mussformat::{WorkParseOptions, WorkPrintOptions, arrangement, parse_work, print_work};
+
+let text = "muss 1\n\nmeta\n  id: tiny\n  title: Tiny\n  composer: Example\n  license: CC0-1.0\n  source: an example\n  tempo: 100\n  meter: 4/4\n\ntrack guitar\n  family: fretted\n  instrument: guitar-6-std\n  tuning: E2 A2 D3 G3 B3 E4\n\narrangement tab\n  track: guitar\nsection a\n| :4 0.6 0.5 0.4 0.3\nform a\n";
+match parse_work(text, &WorkParseOptions::default()) {
+    Err(issues) => {
+        for issue in &issues {
+            println!("{}", issue.line_text()); // LINE:COL:LEN severity code k=v
+        }
+    }
+    Ok(parsed) => {
+        let song = arrangement(&parsed.work, "tab").expect("an arrangement of the work");
+        assert_eq!(song.sections.len(), 1);
+        print!("{}", print_work(&parsed.work, &WorkPrintOptions::default())); // the canonical text
+    }
+}
+```
+
+Errors are data: every issue has a code, a line, a column and a length in code points, as the
+corpus lists them. The crate is `no_std` with `alloc` when built without the `std` feature; without
+the `nfc` feature, pass the host's normalization in `WorkParseOptions::normalize`.
+
 ## The `muss` command line tool
 
 With the `cli` feature (`cargo install mussformat --features cli`):
