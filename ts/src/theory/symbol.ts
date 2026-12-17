@@ -20,7 +20,7 @@ export type ParseErrorCode = 'empty' | 'unknown-root' | 'unknown-quality' | 'uns
 /** A parse failure as data; the message is the app's job (vue-i18n), not the core's. */
 export interface ParseError {
   readonly code: ParseErrorCode
-  /** Offset and length of the offending part in the trimmed input. */
+  /** Offset and length of the offending part in the trimmed input, in code points (`C𝄪`: 1, 1). */
   readonly offset: number
   readonly length: number
   /** A dialect that would have read the root (`H7` read as `intl` suggests `h`). */
@@ -111,9 +111,10 @@ export function parseChord(input: string, dialect: Dialect): ParseResult<Chord> 
   }
 
   const type = QUALITY_LOOKUP.get(normalizeQuality(quality))
-  if (type === undefined) return fail('unknown-quality', root.length, quality.length)
+  if (type === undefined)
+    return fail('unknown-quality', codePoints(text.slice(0, root.length)), codePoints(quality))
   const value: Chord = bass === undefined ? { root: root.pc, type } : { root: root.pc, type, bass }
-  if (!isSpellable(value)) return fail('unspellable', 0, text.length)
+  if (!isSpellable(value)) return fail('unspellable', 0, codePoints(text))
   return { ok: true, value }
 }
 
@@ -123,6 +124,9 @@ function rootHint(text: string, dialect: Dialect): Dialect['id'] | undefined {
   if (dialect.id !== 'solfege' && /^(do|re|mi|fa|sol|la|si)/i.test(text)) return 'solfege'
   return undefined
 }
+
+/** Code points, not UTF-16 units: every implementation counts the same. */
+const codePoints = (s: string) => [...s].length
 
 function fail(code: ParseErrorCode, offset: number, length: number, hint?: Dialect['id']) {
   const error: ParseError =

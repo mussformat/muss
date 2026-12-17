@@ -129,6 +129,9 @@ describe('no guessing: failures are data', () => {
     ['Ch7', INTL, 'unknown-quality', 1, 2],
     ['C maj7', INTL, 'unknown-quality', 1, 5],
     ['Calt', INTL, 'unknown-quality', 1, 3],
+    // Code points, not UTF-16 units: `𝄪` (U+1D12A) is one.
+    ['C𝄪', INTL, 'unknown-quality', 1, 1],
+    ['C𝄪7', INTL, 'unknown-quality', 1, 2],
     ['Cbdim7', INTL, 'unspellable', 0, 6],
     ['Fbdim7', INTL, 'unspellable', 0, 6],
     ['Fbbdim', INTL, 'unspellable', 0, 6],

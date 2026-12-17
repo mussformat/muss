@@ -429,6 +429,13 @@ class BarReader<N, T> {
     return c === undefined || isBlank(c)
   }
 
+  /** The index `n` code points after `from`, at most the end of the line. */
+  private advance(from: number, n: number): number {
+    let i = from
+    for (let k = 0; k < n && i < this.t.length; k++) i += this.t.codePointAt(i)! > 0xffff ? 2 : 1
+    return i
+  }
+
   /** `[Am]`, `[N.C.]`: the text up to `]` (no blanks), read by `parseChord` in INTL. */
   private chordMark(): PendingMark {
     const t = this.t
@@ -442,8 +449,10 @@ class BarReader<N, T> {
     if (symbol === 'N.C.') return { chord: null, at }
     const r = parseChord(symbol, INTL)
     if (!r.ok) {
-      const from = at + 1 + r.error.offset
-      this.fail('bad-chord', from, from + Math.max(1, r.error.length), { reason: r.error.code })
+      // The error counts code points; the line is indexed in UTF-16 units.
+      const from = this.advance(at + 1, r.error.offset)
+      const end = this.advance(from, Math.max(1, r.error.length))
+      this.fail('bad-chord', from, Math.max(end, from + 1), { reason: r.error.code })
     }
     return { chord: r.value, at }
   }
