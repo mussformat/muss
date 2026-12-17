@@ -510,6 +510,8 @@ first beat of each voice MUST have one (`missing-duration`).
 - Up to two dots: `.` multiplies by 3/2, `..` by 7/4.
 - Tuplets `/3 /5 /6 /7 /9`: n notes in the time of m, with m = 2, 4, 4, 4, 8 respectively (`bad-tuplet`).
 - The result MUST be a whole number of ticks at PPQ 960 (`uneven-tuplet`).
+- Numbers are spelled exactly as listed, without a leading zero: `:08` is `bad-duration`, `:8/03` is
+  `bad-tuplet`.
 
 | Spelling | Ticks |
 | --- | --- |
@@ -567,7 +569,8 @@ boundary. A tie with no such note is `tie-without-origin { fret, string, pitch }
 family uses to name a note). Families without a module do not check ties.
 
 **Chord marks** (`chord-mark`): `[symbol]` (no blanks inside; `unclosed-chord`), where the symbol is a
-chord symbol (Appendix A) or `N.C.` (no chord). In a `notes` bar a chord mark MUST immediately precede a
+chord symbol (Appendix A) or `N.C.` (no chord). The text between the brackets is the symbol exactly:
+nothing is trimmed, so other whitespace in it (NBSP, U+3000, …) is `bad-chord`. In a `notes` bar a chord mark MUST immediately precede a
 beat (`chord-without-beat`) and sits at that beat's onset; two marks on one onset are `duplicate-chord`.
 A mark that does not parse is `bad-chord { reason }` (Appendix A).
 

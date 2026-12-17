@@ -1,0 +1,49 @@
+[package]
+name = "mussformat"
+version = "0.1.0"
+description = "The muss music format: read, check and print a work, its hashes, the song algebra and the notes in ticks"
+readme = "README.md"
+keywords = ["music", "notation", "tablature", "parser", "muss"]
+categories = ["parser-implementations", "multimedia::audio", "no-std"]
+# The tests read the corpus at the repository root, which a published crate does not carry.
+include = ["src/**", "README.md", "CHANGELOG.md", "LICENSE"]
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["std", "nfc", "algebra"]
+## The standard library; without it the crate needs only `alloc`.
+std = []
+## NFC normalization with the `unicode-normalization` tables; without it the host passes its own.
+nfc = ["dep:unicode-normalization"]
+## The song algebra: spans, slice, concat, repeat, mix, origins.
+algebra = []
+## `serde` for the model and spans.
+serde = ["dep:serde"]
+## The `muss` command line tool.
+cli = ["std", "nfc", "algebra"]
+
+[dependencies]
+unicode-normalization = { version = "0.1", default-features = false, optional = true }
+serde = { version = "1", default-features = false, features = ["alloc", "derive"], optional = true }
+
+[dev-dependencies]
+proptest = "1"
+serde_json = "1"
+
+[[bin]]
+name = "muss"
+required-features = ["cli"]
+
+[[example]]
+name = "diff"
+required-features = ["serde", "algebra"]
+
+[[test]]
+name = "cli"
+required-features = ["cli"]
+
+[lints]
+workspace = true

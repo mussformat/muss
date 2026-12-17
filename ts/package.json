@@ -1,0 +1,55 @@
+{
+  "name": "mussformat",
+  "version": "0.1.1",
+  "description": "The muss music format: read, check and print a work, its hashes, the song algebra and the notes in ticks",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "homepage": "https://github.com/mussformat/muss/tree/main/ts#readme",
+  "bugs": {
+    "url": "https://github.com/mussformat/muss/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mussformat/muss.git",
+    "directory": "ts"
+  },
+  "keywords": [
+    "music",
+    "notation",
+    "tablature",
+    "format",
+    "parser",
+    "muss"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "spec",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/esm-extensions.mjs dist",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "prepack": "node scripts/prepack.mjs",
+    "postpack": "node scripts/prepack.mjs --clean"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.0.5",
+    "fast-check": "4.10.2",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}
