@@ -43,3 +43,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.85
       - run: cargo build --all-features
+  differential:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci && npm run build
+        working-directory: ts
+      - run: cargo build --release --example diff --features serde
+        working-directory: rust
+      - run: node tools/diff/run.mjs --corpus --mutants 3000 --seed 1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: differential
+          path: tools/diff/out

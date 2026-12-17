@@ -35,6 +35,10 @@ serde_json = "1"
 name = "muss"
 required-features = ["cli"]
 
+[[example]]
+name = "diff"
+required-features = ["serde", "algebra"]
+
 [[test]]
 name = "cli"
 required-features = ["cli"]
