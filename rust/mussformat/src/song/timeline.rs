@@ -250,17 +250,17 @@ pub struct BarAttributes {
 }
 
 impl BarAttributes {
-    /// Writes the attributes on `bar`: each one given replaces the bar's, the others are kept.
+    /// Writes the attributes on `bar`, which then writes exactly these: the bar's own `meter=`,
+    /// `tempo=`, `strum=`, `swing=`, `key=`, `dyn=` and `hairpin=` are replaced, the ones not given
+    /// cleared. Its other attributes (`ending=`, repeats, unknown ones) and its content are kept.
     pub fn apply(&self, bar: &mut SongBar) {
-        bar.meter = self.meter.or(bar.meter);
-        bar.tempo = self.tempo.or(bar.tempo);
-        if self.strum.is_some() {
-            bar.strum.clone_from(&self.strum);
-        }
-        bar.swing = self.swing.or(bar.swing);
-        bar.key = self.key.or(bar.key);
-        bar.dynamic = self.dynamic.or(bar.dynamic);
-        bar.hairpin = self.hairpin.or(bar.hairpin);
+        bar.meter = self.meter;
+        bar.tempo = self.tempo;
+        bar.strum.clone_from(&self.strum);
+        bar.swing = self.swing;
+        bar.key = self.key;
+        bar.dynamic = self.dynamic;
+        bar.hairpin = self.hairpin;
     }
 }
 

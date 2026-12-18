@@ -154,6 +154,7 @@ export type {
   SongTimeline,
 } from './song/timeline'
 export {
+  applyBarAttributes,
   barAttributes,
   barContexts,
   playedBarAt,

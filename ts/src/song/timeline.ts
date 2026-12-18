@@ -146,6 +146,17 @@ export type BarAttributes = Pick<
   'meter' | 'tempo' | 'strum' | 'swing' | 'key' | 'dyn' | 'hairpin'
 >
 
+/**
+ * `bar` writing exactly `attrs`: its own `meter=`, `tempo=`, `strum=`, `swing=`, `key=`, `dyn=` and
+ * `hairpin=` are replaced, the ones not given cleared. Its other attributes (`ending=`, repeats,
+ * unknown ones) and its content are kept.
+ */
+export function applyBarAttributes<N>(bar: SongBar<N>, attrs: BarAttributes): SongBar<N> {
+  const { meter, tempo, strum, swing, key, dyn, hairpin, ...rest } = bar
+  void [meter, tempo, strum, swing, key, dyn, hairpin]
+  return { ...rest, ...attrs }
+}
+
 const sameKeyValue = (a: Key | undefined, b: Key | undefined): boolean =>
   a === b ||
   (a !== undefined &&
@@ -156,8 +167,8 @@ const sameKeyValue = (a: Key | undefined, b: Key | undefined): boolean =>
 
 /**
  * The fewest attributes a bar writes so that, read after `before`, it means `ctx` (the inverse of
- * `barContexts`; `docStart` is not an attribute and is not compared). Spread them into a bar:
- * `{ ...bar, ...barAttributes(before, ctx) }`.
+ * `barContexts`; `docStart` is not an attribute and is not compared). Write them on a bar with
+ * `applyBarAttributes`, which also clears the attributes they leave out.
  *
  * `before` is what is in effect before the bar: the context of the bar before it in the section, or
  * for a section's first bar `sectionStart`. `undefined` — nothing in effect is known — writes every
