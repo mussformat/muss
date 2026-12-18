@@ -16,7 +16,8 @@ MIDI, outside the format, with the feature `midi` (default; `no_std` with `alloc
   file at 960 ticks per quarter — the conductor track (title, time and key signatures, tempos, section
   markers), the notes in play order with repeats and voltas unrolled, ties merged, velocities from the
   dynamics, `acc`, `g` and `vel`; charts strummed on a voicing of each chord. The mapping is in the
-  specification, section 19.
+  specification, section 19. `MidiExportError`: no timeline, no song, more songs than channels, notes
+  that do not perform.
 - `smf_json`: the model as JSON; serde for the model with the `serde` feature (the same document).
 - The `muss` tool: `muss midi FILE -o OUT [--arrangement ID]...` (or `--json`) and `muss smf [--json]
   FILE`. The `cli` feature now requires `midi`.
