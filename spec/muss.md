@@ -1392,12 +1392,12 @@ it, and what an SMF reader of a `muss` toolchain takes. The Rust crate implement
 | track 1, the notes | track name = the arrangement's name, else its id; a program change at 0; channel 0 |
 | a `fretted` note | the sounding pitch of its position (tuning, capo, fret; `nh` the harmonic; a bend its held target, rounded to the semitone) |
 | a `keyboard` note | its sounding pitch |
-| ties `t` | one note: a tied note lengthens the note it continues |
+| ties `t` | one note: a tied note lengthens the note it continues (joined at the written end of the chain) |
 | the dynamic in effect | velocity `pp` 33, `p` 49, `mp` 64, `mf` 80, `f` 96, `ff` 112, `fff` 127 |
 | `g`, `acc` | velocity × 9/16, × 5/4 (the ratios of a pattern's ghost and accented strokes to a plain one), at most 127 |
 | `vel N` | velocity N, whatever the dynamic |
-| `x` (dead note) | at most a thirty-second long |
-| `st` (staccato) | half its length |
+| `x` (dead note) | at most a thirty-second long; in a tied chain, the last note's part only |
+| `st` (staccato) | half its length; in a tied chain, the last note's part only (`C4{st} C4{t}` is one note of the whole length) |
 | a chart (§5.8) | the strum pattern in effect strikes a voicing of the chord in effect (below) |
 
 Every track ends (End of Track) at the end of the song. Note-offs are written as `8n key 64`; at one tick
@@ -1406,7 +1406,7 @@ while it sounds ends the earlier note there (two onsets at one tick are one note
 
 **Programs** (General MIDI, from 0): `fretted` 25 (steel-string guitar), 24 when the instrument id names
 `nylon` or `classical`, 33 when it names `bass`; `keyboard` 0. An option sets another program and the
-channel.
+channel. A track without notes (a family without a module) has no program change, whatever the option.
 
 **Charts.** The voicing of a chord on a `fretted` track: from the lowest string that reaches the bass (the
 slash bass, else the root) within frets 0–4 above the capo, every string at its lowest fret 0–4 that
@@ -1423,7 +1423,8 @@ the end of the form entry; a muted hit (`x`) sounds a thirty-second at most; a m
 arrangement. Families without a module (§6.4), `percussion` among them, export the conductor and a note
 track without notes. Arrangements of one work are alternatives, not parts: an export plays one;
 `songs_to_smf` puts several (a part each, the conductor from the first) on channels from the option's,
-skipping 9.
+skipping 9 unless it is the first; a song for which no channel is left (past 15, or 16 from channel 9) is
+an error, never a shared channel.
 
 ### 19.2 Reading
 

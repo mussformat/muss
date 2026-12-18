@@ -359,6 +359,32 @@ fn keyboard_hands_staccato_and_ties() {
 }
 
 #[test]
+fn a_tie_after_a_shortened_note_continues_it() {
+    // Staccato: the chain is one note; its last part is played short.
+    let smf = export(&format!(
+        "{PIANO}arrangement keys\n  track: piano\nsection a\n| rh: :2 C4{{st}} C4{{t}}\nform a\n"
+    ));
+    assert_eq!(notes(&smf), (vec![(0, 60, 80)], vec![(3840, 60)]));
+    let smf = export(&format!(
+        "{PIANO}arrangement keys\n  track: piano\nsection a\n| rh: :4 C4 C4{{t st}} C4{{t}} r\nform a\n"
+    ));
+    assert_eq!(notes(&smf), (vec![(0, 60, 80)], vec![(2880, 60)]));
+    let smf = export(&format!(
+        "{PIANO}arrangement keys\n  track: piano\nsection a\n| rh: :2 C4 C4{{t st}}\nform a\n"
+    ));
+    assert_eq!(notes(&smf), (vec![(0, 60, 80)], vec![(2880, 60)]));
+    // A dead note tied: one note, the last part at most a thirty-second.
+    let smf = export(&format!(
+        "{GUITAR}arrangement tab\n  track: guitar\nsection a\n| :2 0.1{{x}} 0.1{{t}}\nform a\n"
+    ));
+    assert_eq!(notes(&smf), (vec![(0, 64, 80)], vec![(3840, 64)]));
+    let smf = export(&format!(
+        "{GUITAR}arrangement tab\n  track: guitar\nsection a\n| :2 0.1 0.1{{t x}}\nform a\n"
+    ));
+    assert_eq!(notes(&smf), (vec![(0, 64, 80)], vec![(1920 + 120, 64)]));
+}
+
+#[test]
 fn a_chart_strums_its_chords() {
     let smf = export(&format!(
         "{GUITAR}arrangement chart\n  track: guitar\n  notation: chart\nsection a strum=D-DU\n| [Am] - [C] -\n| [N.C.]\n| strum=x.p- [E]\n| strum=>U:2-a- [D]\nform a\n"
@@ -413,6 +439,16 @@ fn a_family_without_notes_exports_the_conductor_and_an_empty_part() {
         }]
     );
     assert_eq!(smf.tracks[1].end, 3840);
+    // Not even with a program given.
+    let song = &songs_of(&work(
+        "track drums\n  family: percussion\n  instrument: drum-kit\n\narrangement beat\n  track: drums\nsection a\n| :4 bd sn bd sn\nform a\n",
+    ))[0];
+    let options = MidiExportOptions {
+        channel: 9,
+        program: Some(5),
+    };
+    let smf = song_to_smf(song, &options).unwrap();
+    assert_eq!(smf.tracks[1].events.len(), 1);
 }
 
 #[test]
@@ -443,6 +479,27 @@ fn songs_sound_together_on_their_channels() {
         }
     );
     assert_eq!(songs_to_smf(&[], &options), Err(MidiExportError::NoSong));
+    // A channel each: 15 songs fit (9 skipped), 16 do not; from channel 9, 16 fit.
+    let many = |n: usize| -> Vec<&SongDoc> { (0..n).map(|_| &songs[0]).collect() };
+    let from = |channel| MidiExportOptions {
+        channel,
+        program: None,
+    };
+    assert!(songs_to_smf(&many(15), &from(0)).is_ok());
+    assert_eq!(
+        songs_to_smf(&many(16), &from(0)),
+        Err(MidiExportError::TooManySongs(16))
+    );
+    let all = songs_to_smf(&many(16), &from(9)).unwrap();
+    let mut channels: Vec<u8> = all
+        .tracks
+        .iter()
+        .skip(1)
+        .filter_map(|t| t.events[1].kind.channel())
+        .collect();
+    channels.sort_unstable();
+    assert_eq!(channels, (0..16).collect::<Vec<u8>>());
+    assert!(songs_to_smf(&many(17), &from(9)).is_err());
 }
 
 #[test]

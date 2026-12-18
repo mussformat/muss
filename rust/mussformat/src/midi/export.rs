@@ -9,7 +9,8 @@ use core::fmt;
 use super::smf::{Event, EventKind, Smf, Track, meta};
 use crate::fretted::stroke::{Direction, StringTarget, Stroke};
 use crate::js;
-use crate::music::perform::{PerformOptions, perform};
+use crate::music::music::Music;
+use crate::music::perform::{MusicEvent, PerformError, PerformOptions, perform};
 use crate::patterns::notation::VELOCITY;
 use crate::song::families::fretted_music::{chart_music, tab_music};
 use crate::song::families::fretted_pitch::pitch_of;
@@ -59,6 +60,11 @@ pub enum MidiExportError {
     Timeline(TimelineError),
     /// [`songs_to_smf`] was given no song.
     NoSong,
+    /// More songs than channels: [`songs_to_smf`] gives each song a channel of its own, skipping 9
+    /// unless it is the first; at most 15 songs (16 from channel 9).
+    TooManySongs(usize),
+    /// The notes in ticks did not perform (a tree the reader never makes).
+    Perform(PerformError),
 }
 
 impl fmt::Display for MidiExportError {
@@ -66,6 +72,10 @@ impl fmt::Display for MidiExportError {
         match self {
             MidiExportError::Timeline(e) => write!(f, "no timeline: {e}"),
             MidiExportError::NoSong => f.write_str("no song to export"),
+            MidiExportError::TooManySongs(n) => {
+                write!(f, "{n} songs: more than the channels of a file")
+            }
+            MidiExportError::Perform(e) => write!(f, "the notes do not perform: {e}"),
         }
     }
 }
@@ -88,7 +98,8 @@ pub fn song_to_smf(doc: &SongDoc, options: &MidiExportOptions) -> Result<Smf, Mi
 /// - one track per song, on its channel: the arrangement's name (else its id) as track name, a
 ///   program change, then the notes in play order (repeats and voltas unrolled), ties merged.
 ///
-/// Every track ends with the longest song. Arrangements of different levels are alternatives, not
+/// A program change only on a track that exports notes: a family without a module (drums, a flute)
+/// gets neither. Every track ends with the longest song. Arrangements of different levels are alternatives, not
 /// parts: export one with [`song_to_smf`].
 pub fn songs_to_smf(
     songs: &[&SongDoc],
@@ -103,9 +114,14 @@ pub fn songs_to_smf(
     let end = timelines.iter().map(|t| tick(t.ticks)).max().unwrap_or(0);
     let mut tracks = vec![conductor(first, &timelines[0], end)];
     let mut channel = options.channel & 0x0F;
+    let mut used: Vec<u8> = Vec::new();
     for (doc, t) in songs.iter().zip(&timelines) {
+        if used.contains(&channel) {
+            return Err(MidiExportError::TooManySongs(songs.len()));
+        }
+        used.push(channel);
         let program = options.program.or_else(|| default_program(&doc.track));
-        tracks.push(part(doc, t, channel, program, end));
+        tracks.push(part(doc, t, channel, program, end)?);
         channel = (channel + 1) % 16;
         if channel == 9 {
             channel = 10;
@@ -255,10 +271,23 @@ struct Sound {
     velocity: u8,
 }
 
-fn part(doc: &SongDoc, t: &SongTimeline, channel: u8, program: Option<u8>, end: u64) -> Track {
+fn part(
+    doc: &SongDoc,
+    t: &SongTimeline,
+    channel: u8,
+    program: Option<u8>,
+    end: u64,
+) -> Result<Track, MidiExportError> {
     let name = doc.meta.name.as_deref().unwrap_or(&doc.arrangement);
     let mut out = vec![text(0, 0, meta::TRACK_NAME, name)];
-    if let Some(program) = program {
+    let family = doc.track.family.as_str();
+    let sounds = match (doc.notation, family) {
+        (SongNotation::Notes, "fretted") => Some(tab_sounds(doc, t)?),
+        (SongNotation::Notes, "keyboard") => Some(key_sounds(doc, t)?),
+        (SongNotation::Chart, "fretted" | "keyboard") => Some(chart_sounds(doc, t)?),
+        _ => None,
+    };
+    if let Some(program) = program.filter(|_| sounds.is_some()) {
         out.push(Pending {
             tick: 0,
             class: 0,
@@ -269,14 +298,7 @@ fn part(doc: &SongDoc, t: &SongTimeline, channel: u8, program: Option<u8>, end: 
             },
         });
     }
-    let family = doc.track.family.as_str();
-    let sounds = match (doc.notation, family) {
-        (SongNotation::Notes, "fretted") => tab_sounds(doc, t),
-        (SongNotation::Notes, "keyboard") => key_sounds(doc, t),
-        (SongNotation::Chart, "fretted" | "keyboard") => chart_sounds(doc, t),
-        _ => Vec::new(),
-    };
-    for s in separate(sounds) {
+    for s in separate(sounds.unwrap_or_default()) {
         out.push(Pending {
             tick: tick(s.end),
             class: 1,
@@ -298,7 +320,14 @@ fn part(doc: &SongDoc, t: &SongTimeline, channel: u8, program: Option<u8>, end: 
             },
         });
     }
-    finish(out, end)
+    Ok(finish(out, end))
+}
+
+/// The events of a music tree, its errors as the export's.
+fn play<T: Clone>(music: &Music<T>) -> Result<Vec<MusicEvent<T>>, MidiExportError> {
+    perform(music, PerformOptions::default())
+        .map(|p| p.events)
+        .map_err(MidiExportError::Perform)
 }
 
 /// One key never sounds twice at once on a channel: an onset while the key sounds ends the earlier
@@ -370,13 +399,47 @@ fn key_of(pitch: f64) -> Option<u8> {
     (0.0..=127.0).contains(&k).then_some(k as u8)
 }
 
-fn tab_sounds(doc: &SongDoc, t: &SongTimeline) -> Vec<Sound> {
-    let Ok(p) = perform(&tab_music(doc, t), PerformOptions::default()) else {
-        return Vec::new();
+/// A tied note continues the note of its slot whose WRITTEN end is its onset; the note then sounds
+/// to the written end of the chain, shortened as its last note is (a chain is one note: a staccato
+/// or dead last note shortens the last part only).
+fn tie(
+    last: &mut BTreeMap<(usize, i64), (usize, Ticks)>,
+    sounds: &mut [Sound],
+    slot: (usize, i64),
+    key: u8,
+    at: Ticks,
+    written: Ticks,
+    sounding: Ticks,
+) -> bool {
+    let Some((i, end)) = last.get_mut(&slot) else {
+        return false;
     };
+    match sounds.get_mut(*i) {
+        Some(s) if s.key == key && *end == at => {
+            s.end = at + sounding;
+            *end = at + written;
+            true
+        }
+        _ => false,
+    }
+}
+
+/// A note of the slot: written end kept for the ties.
+fn attack(
+    last: &mut BTreeMap<(usize, i64), (usize, Ticks)>,
+    sounds: &mut Vec<Sound>,
+    slot: (usize, i64),
+    sound: Sound,
+    written: Ticks,
+) {
+    last.insert(slot, (sounds.len(), sound.start + written));
+    sounds.push(sound);
+}
+
+fn tab_sounds(doc: &SongDoc, t: &SongTimeline) -> Result<Vec<Sound>, MidiExportError> {
     let mut sounds: Vec<Sound> = Vec::new();
-    let mut last: BTreeMap<(usize, u32), usize> = BTreeMap::new();
-    for e in p.events {
+    let mut last = BTreeMap::new();
+    for e in play(&tab_music(doc, t))? {
         let n = &e.value;
         let position = TabNote {
             string: n.string,
@@ -387,58 +450,40 @@ fn tab_sounds(doc: &SongDoc, t: &SongTimeline) -> Vec<Sound> {
         let Some(key) = pitch_of(&position, &doc.track).and_then(key_of) else {
             continue;
         };
-        let slot = (n.voice, n.string);
-        if n.tie {
-            if let Some(s) = last
-                .get(&slot)
-                .and_then(|i| sounds.get_mut(*i))
-                .filter(|s| s.key == key && s.end == e.tick)
-            {
-                s.end += e.dur;
-                continue;
-            }
-        }
+        let slot = (n.voice, i64::from(n.string));
         let dur = if n.dead { e.dur.min(SHORT) } else { e.dur };
-        last.insert(slot, sounds.len());
-        sounds.push(Sound {
+        if n.tie && tie(&mut last, &mut sounds, slot, key, e.tick, e.dur, dur) {
+            continue;
+        }
+        let sound = Sound {
             start: e.tick,
             end: e.tick + dur,
             key,
             velocity: note_velocity(base_velocity(t, e.tick), n.velocity, n.accent, n.ghost),
-        });
+        };
+        attack(&mut last, &mut sounds, slot, sound, e.dur);
     }
-    sounds
+    Ok(sounds)
 }
 
-fn key_sounds(doc: &SongDoc, t: &SongTimeline) -> Vec<Sound> {
-    let Ok(p) = perform(&keyboard_music(doc, t), PerformOptions::default()) else {
-        return Vec::new();
-    };
+fn key_sounds(doc: &SongDoc, t: &SongTimeline) -> Result<Vec<Sound>, MidiExportError> {
     let mut sounds: Vec<Sound> = Vec::new();
-    let mut last: BTreeMap<(usize, u8), usize> = BTreeMap::new();
-    for e in p.events {
+    let mut last = BTreeMap::new();
+    for e in play(&keyboard_music(doc, t))? {
         let n = &e.value;
         let Some(key) = u8::try_from(n.midi).ok().filter(|k| *k <= 127) else {
             continue;
         };
-        let slot = (n.voice, key);
-        if n.note.tie {
-            if let Some(s) = last
-                .get(&slot)
-                .and_then(|i| sounds.get_mut(*i))
-                .filter(|s| s.end == e.tick)
-            {
-                s.end += e.dur;
-                continue;
-            }
-        }
+        let slot = (n.voice, i64::from(key));
         let dur = if n.note.staccato {
             (e.dur / 2).max(1)
         } else {
             e.dur
         };
-        last.insert(slot, sounds.len());
-        sounds.push(Sound {
+        if n.note.tie && tie(&mut last, &mut sounds, slot, key, e.tick, e.dur, dur) {
+            continue;
+        }
+        let sound = Sound {
             start: e.tick,
             end: e.tick + dur,
             key,
@@ -448,9 +493,10 @@ fn key_sounds(doc: &SongDoc, t: &SongTimeline) -> Vec<Sound> {
                 n.note.accent,
                 n.note.ghost,
             ),
-        });
+        };
+        attack(&mut last, &mut sounds, slot, sound, e.dur);
     }
-    sounds
+    Ok(sounds)
 }
 
 /// The keys of a chord, low to high: on a `fretted` track the strings (bass first), each at its
@@ -526,14 +572,10 @@ fn pick_string(count: usize, target: StringTarget) -> Option<usize> {
 /// A chart: the strum pattern of each played bar strikes the voicing of the chord in effect.
 /// A struck string rings until it is struck again, a muted hit or a damp stops every string, the
 /// chord changes or the form entry ends. A muted hit sounds a thirty-second at most.
-fn chart_sounds(doc: &SongDoc, t: &SongTimeline) -> Vec<Sound> {
+fn chart_sounds(doc: &SongDoc, t: &SongTimeline) -> Result<Vec<Sound>, MidiExportError> {
     let music = chart_music(doc, t);
-    let (Ok(chords), Ok(strokes)) = (
-        perform(&music.chords, PerformOptions::default()),
-        perform(&music.strokes, PerformOptions::default()),
-    ) else {
-        return Vec::new();
-    };
+    let chords = play(&music.chords)?;
+    let strokes = play(&music.strokes)?;
     let entry_end = |at: Ticks| {
         t.sections
             .iter()
@@ -544,7 +586,7 @@ fn chart_sounds(doc: &SongDoc, t: &SongTimeline) -> Vec<Sound> {
     // (string, sound) of the strings that ring.
     let mut ringing: Vec<(usize, usize)> = Vec::new();
     let mut current: Vec<u8> = Vec::new();
-    let mut c = chords.events.iter().peekable();
+    let mut c = chords.iter().peekable();
     // A new voicing stops every string: the left hand left the old shape.
     let mut change = |ringing: &mut Vec<(usize, usize)>,
                       sounds: &mut Vec<Sound>,
@@ -558,7 +600,7 @@ fn chart_sounds(doc: &SongDoc, t: &SongTimeline) -> Vec<Sound> {
             }
         }
     };
-    for e in &strokes.events {
+    for e in &strokes {
         change(&mut ringing, &mut sounds, &mut current, Some(e.tick));
         let base = f64::from(base_velocity(t, e.tick));
         let loud = |v: f64| clamp_velocity(js::floor(base * v / VELOCITY.strum + 0.5) as u32);
@@ -600,7 +642,7 @@ fn chart_sounds(doc: &SongDoc, t: &SongTimeline) -> Vec<Sound> {
         }
     }
     change(&mut ringing, &mut sounds, &mut current, None);
-    sounds
+    Ok(sounds)
 }
 
 /// Ends the ringing strings `which` takes at `at`.
@@ -802,6 +844,22 @@ mod tests {
         assert_eq!(
             alloc::format!("{}", MidiExportError::NoSong),
             "no song to export"
+        );
+        assert_eq!(
+            alloc::format!("{}", MidiExportError::TooManySongs(17)),
+            "17 songs: more than the channels of a file"
+        );
+    }
+
+    #[test]
+    fn a_tree_that_does_not_perform_is_an_error() {
+        let iv = crate::theory::interval::interval("2M").unwrap();
+        let music = crate::music::music::transpose(iv, Music::Note { dur: 1, value: 0u8 });
+        let e = play(&music).unwrap_err();
+        assert_eq!(e, MidiExportError::Perform(PerformError::MissingTransposer));
+        assert_eq!(
+            alloc::format!("{e}"),
+            "the notes do not perform: the music has a transpose node: pass `transpose` to perform"
         );
     }
 }
