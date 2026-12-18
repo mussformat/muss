@@ -320,6 +320,57 @@ impl MidiErrorCode {
     }
 }
 
+/// Every code of [`MidiErrorCode`], in the order of the enum: the closed list of the MIDI reader.
+pub const MIDI_ERROR_CODES: [MidiErrorCode; 15] = [
+    MidiErrorCode::TooLarge,
+    MidiErrorCode::NotSmf,
+    MidiErrorCode::BadHeader,
+    MidiErrorCode::BadFormat,
+    MidiErrorCode::SmpteDivision,
+    MidiErrorCode::BadDivision,
+    MidiErrorCode::TrackCount,
+    MidiErrorCode::TooManyTracks,
+    MidiErrorCode::Truncated,
+    MidiErrorCode::BadVlq,
+    MidiErrorCode::NoRunningStatus,
+    MidiErrorCode::BadStatus,
+    MidiErrorCode::BadData,
+    MidiErrorCode::BadMeta,
+    MidiErrorCode::TooManyEvents,
+];
+
+impl MidiErrorCode {
+    /// What the code means, in English words for a person: `truncated` is "a chunk or an event runs
+    /// past the end of its data".
+    pub const fn describe(self) -> &'static str {
+        match self {
+            MidiErrorCode::TooLarge => "the file is larger than the limit",
+            MidiErrorCode::NotSmf => "the bytes do not start with an MThd chunk",
+            MidiErrorCode::BadHeader => "the MThd chunk is shorter than 6 bytes",
+            MidiErrorCode::BadFormat => "the format is not 0, 1 or 2",
+            MidiErrorCode::SmpteDivision => {
+                "the time division is in SMPTE frames, not ticks per quarter"
+            }
+            MidiErrorCode::BadDivision => "the time division is 0 ticks per quarter",
+            MidiErrorCode::TrackCount => {
+                "the MTrk chunks are not as many as the header says, or format 0 has other than one"
+            }
+            MidiErrorCode::TooManyTracks => "more tracks than the limit",
+            MidiErrorCode::Truncated => "a chunk or an event runs past the end of its data",
+            MidiErrorCode::BadVlq => "a variable-length quantity is longer than 4 bytes",
+            MidiErrorCode::NoRunningStatus => {
+                "a data byte where a status byte is due and there is no running status"
+            }
+            MidiErrorCode::BadStatus => "a status byte a file may not hold (0xF1-0xF6, 0xF8-0xFE)",
+            MidiErrorCode::BadData => "a byte of 0x80 or more inside a channel message",
+            MidiErrorCode::BadMeta => {
+                "End of Track, tempo, time or key signature of the wrong length or value"
+            }
+            MidiErrorCode::TooManyEvents => "more events than the limit",
+        }
+    }
+}
+
 impl fmt::Display for MidiErrorCode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
