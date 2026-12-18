@@ -11,8 +11,8 @@
 //! (default), the song algebra: [`slice()`], [`concat()`], [`concat_all`], [`repeat_song`],
 //! [`empty_song`], [`mix`], [`origin_of`], [`span_of_origin`] over [`Span`]s of played bars.
 //!
-//! With the `midi` feature (default), Standard MIDI Files: [`read_smf`], [`write_smf`] (module
-//! [`midi`](mod@midi)).
+//! With the `midi` feature (default), Standard MIDI Files: [`read_smf`], [`write_smf`] and the export
+//! of a song, [`song_to_smf`] (module [`midi`](mod@midi)).
 //!
 //! The music model and the theory it needs: pitches, keys, chords in INTL, meters, tempo, ticks,
 //! music as an algebra and strum patterns. The step of a strum pattern is [`PatternStep`], apart
@@ -129,8 +129,9 @@ pub use song::form_music::{form_music, voice_of};
 
 #[cfg(feature = "midi")]
 pub use midi::{
-    Event as MidiEvent, EventKind as MidiEventKind, MidiError, MidiErrorCode, SMF_LIMITS, Smf,
-    SmfLimits, Track as MidiTrack, read_smf, read_smf_with, smf_json, write_smf,
+    Event as MidiEvent, EventKind as MidiEventKind, MidiError, MidiErrorCode, MidiExportError,
+    MidiExportOptions, SMF_LIMITS, Smf, SmfLimits, Track as MidiTrack, default_program, read_smf,
+    read_smf_with, smf_json, song_to_smf, songs_to_smf, write_smf,
 };
 
 #[cfg(feature = "algebra")]

@@ -20,7 +20,7 @@ std = []
 nfc = ["dep:unicode-normalization"]
 ## The song algebra: spans, slice, concat, repeat, mix, origins.
 algebra = []
-## Standard MIDI Files: `read_smf` and `write_smf`.
+## Standard MIDI Files: `read_smf`, `write_smf` and the export of a song (`song_to_smf`).
 midi = []
 ## `serde` for the model and spans.
 serde = ["dep:serde"]
