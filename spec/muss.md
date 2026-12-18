@@ -1452,7 +1452,9 @@ count it was told rather than one it has read.
 
 The writer is canonical: the header of 6 bytes, every event with its full status byte (no running
 status), delta times in the shortest form, End of Track at the track's end. Reading what it wrote gives the
-same events.
+same events. It never writes what a reader refuses: values out of range are masked or brought into range
+(a tempo to 1–0xFFFFFF, a key to −7…7, format 0 with other than one track as format 1), and a text or
+other meta event carrying the number of End of Track, tempo, time or key signature is not written.
 
 ---
 

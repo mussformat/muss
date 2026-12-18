@@ -654,6 +654,68 @@ proptest! {
     }
 }
 
+/// Any model at all: values out of range, typed meta numbers in `Text` and `Meta`, any format.
+fn any_kind() -> impl Strategy<Value = EventKind> {
+    prop_oneof![
+        kind(),
+        (any::<u8>(), any::<u8>(), any::<u8>()).prop_map(|(channel, key, velocity)| {
+            EventKind::NoteOn {
+                channel,
+                key,
+                velocity,
+            }
+        }),
+        (any::<u8>(), any::<u16>())
+            .prop_map(|(channel, value)| EventKind::PitchBend { channel, value }),
+        any::<u32>().prop_map(|micros_per_quarter| EventKind::Tempo { micros_per_quarter }),
+        (any::<i8>(), any::<bool>())
+            .prop_map(|(sharps, minor)| EventKind::KeySignature { sharps, minor }),
+        (any::<u8>(), data(8)).prop_map(|(meta, text)| EventKind::Text { meta, text }),
+        (
+            prop::sample::select(vec![0x2Fu8, 0x51, 0x58, 0x59, 0x03, 0x00]),
+            data(8)
+        )
+            .prop_map(|(meta, data)| EventKind::Meta { meta, data }),
+    ]
+}
+
+fn any_smf() -> impl Strategy<Value = Smf> {
+    let track = (
+        proptest::collection::vec((any::<u64>(), any_kind()), 0..20),
+        any::<u64>(),
+    )
+        .prop_map(|(events, end)| Track {
+            events: events
+                .into_iter()
+                .map(|(tick, kind)| Event { tick, kind })
+                .collect(),
+            end,
+        });
+    (
+        any::<u16>(),
+        any::<u16>(),
+        proptest::collection::vec(track, 0..4),
+    )
+        .prop_map(|(format, division, tracks)| Smf {
+            format,
+            division,
+            tracks,
+        })
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(512))]
+
+    /// The writer never writes what the reader refuses, whatever the model.
+    #[test]
+    fn whatever_is_written_reads(x in any_smf()) {
+        let bytes = write_smf(&x);
+        let back = read_smf(&bytes);
+        prop_assert!(back.is_ok(), "{:?}", back);
+        prop_assert_eq!(write_smf(&back.unwrap()), bytes);
+    }
+}
+
 #[cfg(feature = "serde")]
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(128))]

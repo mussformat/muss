@@ -14,18 +14,31 @@ const VLQ_MAX: u64 = 0x0FFF_FFFF;
 /// its **full status byte** (no running status), meta events in their own type, then End of Track at
 /// [`Track::end`]. A pitch bend is written LSB first, a key signature as two's complement.
 ///
-/// For a valid model ([`Smf`]) `read_smf(&write_smf(x)) == Ok(x)`. Writing never fails: a value
-/// out of its range is masked to its bits (a channel to 4, a data byte to 7, a pitch bend to 14, a
-/// tempo to 24), a delta time beyond 0x0FFF_FFFF ticks is cut to it, ticks that go back are written
-/// with delta 0, an `end` before the last event is that event's tick.
+/// For a valid model ([`Smf`]) `read_smf(&write_smf(x)) == Ok(x)`. For any model the bytes read
+/// back (within the reader's limits): writing never fails and never writes what the reader
+/// refuses.
+///
+/// - A value out of its range is masked to its bits: a channel to 4, a data byte to 7, a pitch bend
+///   to 14, a division to 15 (0 is written 1).
+/// - A value the reader refuses even within its bits is brought into range: a tempo to 1…0xFF_FFFF,
+///   a key signature to −7…7, a format above 2 to 2, format 0 with other than one track to 1.
+/// - A [`Text`](EventKind::Text) or [`Meta`](EventKind::Meta) event with a meta type the model
+///   types (End of Track, tempo, time and key signature: [`meta::is_typed`] beyond text) is not
+///   written: those have their own variants and End of Track is [`Track::end`].
+/// - A delta time beyond 0x0FFF_FFFF ticks is cut to it, ticks that go back are written with delta
+///   0, an `end` before the last event is that event's tick.
 pub fn write_smf(smf: &Smf) -> Vec<u8> {
     let mut out = Vec::new();
     out.extend_from_slice(b"MThd");
     out.extend_from_slice(&6u32.to_be_bytes());
-    out.extend_from_slice(&smf.format.to_be_bytes());
     let count = u16::try_from(smf.tracks.len()).unwrap_or(u16::MAX);
+    let format = match smf.format.min(2) {
+        0 if count != 1 => 1,
+        f => f,
+    };
+    out.extend_from_slice(&format.to_be_bytes());
     out.extend_from_slice(&count.to_be_bytes());
-    out.extend_from_slice(&smf.division.to_be_bytes());
+    out.extend_from_slice(&(smf.division & 0x7FFF).max(1).to_be_bytes());
     for track in smf.tracks.iter().take(usize::from(count)) {
         let data = track_bytes(track);
         out.extend_from_slice(b"MTrk");
@@ -70,6 +83,11 @@ fn track_bytes(track: &Track) -> Vec<u8> {
     let mut out = Vec::new();
     let mut last: u64 = 0;
     for e in &track.events {
+        if let EventKind::Text { meta: kind, .. } | EventKind::Meta { meta: kind, .. } = e.kind {
+            if meta::is_typed(kind) && !meta::is_text(kind) {
+                continue;
+            }
+        }
         vlq(&mut out, e.tick.saturating_sub(last));
         last = last.max(e.tick);
         match &e.kind {
@@ -107,7 +125,7 @@ fn track_bytes(track: &Track) -> Vec<u8> {
                 channel(&mut out, 0xE0, *c, &[lsb, msb]);
             }
             EventKind::Tempo { micros_per_quarter } => {
-                let [_, a, b, c] = micros_per_quarter.to_be_bytes();
+                let [_, a, b, c] = (*micros_per_quarter).clamp(1, 0xFF_FFFF).to_be_bytes();
                 meta_bytes(&mut out, meta::TEMPO, &[a, b, c]);
             }
             EventKind::TimeSignature {
@@ -128,7 +146,7 @@ fn track_bytes(track: &Track) -> Vec<u8> {
             EventKind::KeySignature { sharps, minor } => meta_bytes(
                 &mut out,
                 meta::KEY_SIGNATURE,
-                &[sharps.to_be_bytes()[0], u8::from(*minor)],
+                &[(*sharps).clamp(-7, 7).to_be_bytes()[0], u8::from(*minor)],
             ),
             EventKind::Text { meta: kind, text } => meta_bytes(&mut out, *kind, text),
             EventKind::Meta { meta: kind, data } => meta_bytes(&mut out, *kind, data),
@@ -255,5 +273,80 @@ mod tests {
             }
         );
         assert_eq!(t.end, 10);
+    }
+
+    #[test]
+    fn what_the_reader_refuses_is_never_written() {
+        let at = |kind| Event { tick: 0, kind };
+        let smf = Smf {
+            format: 0,
+            division: 0x8000,
+            tracks: vec![
+                Track {
+                    events: vec![
+                        at(EventKind::Tempo {
+                            micros_per_quarter: 0,
+                        }),
+                        at(EventKind::Tempo {
+                            micros_per_quarter: u32::MAX,
+                        }),
+                        at(EventKind::KeySignature {
+                            sharps: -9,
+                            minor: false,
+                        }),
+                        at(EventKind::Text {
+                            meta: meta::TEMPO,
+                            text: vec![1],
+                        }),
+                        at(EventKind::Meta {
+                            meta: meta::END_OF_TRACK,
+                            data: vec![],
+                        }),
+                        at(EventKind::Meta {
+                            meta: meta::TIME_SIGNATURE,
+                            data: vec![1, 2],
+                        }),
+                        at(EventKind::Meta {
+                            meta: meta::KEY_SIGNATURE,
+                            data: vec![],
+                        }),
+                        at(EventKind::Meta {
+                            meta: meta::LYRIC,
+                            data: b"la".to_vec(),
+                        }),
+                    ],
+                    end: 5,
+                },
+                Track::default(),
+            ],
+        };
+        let back = read_smf(&write_smf(&smf)).unwrap();
+        assert_eq!((back.format, back.division), (1, 1));
+        assert_eq!(
+            back.tracks[0].events,
+            [
+                at(EventKind::Tempo {
+                    micros_per_quarter: 1
+                }),
+                at(EventKind::Tempo {
+                    micros_per_quarter: 0xFF_FFFF
+                }),
+                at(EventKind::KeySignature {
+                    sharps: -7,
+                    minor: false
+                }),
+                at(EventKind::Text {
+                    meta: meta::LYRIC,
+                    text: b"la".to_vec()
+                }),
+            ]
+        );
+        assert_eq!(back.tracks[0].end, 5);
+        let high = Smf {
+            format: 7,
+            division: 96,
+            tracks: vec![],
+        };
+        assert_eq!(read_smf(&write_smf(&high)).unwrap().format, 2);
     }
 }
