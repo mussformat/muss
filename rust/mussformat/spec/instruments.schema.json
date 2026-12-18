@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mussformat/muss/blob/main/spec/instruments.schema.json",
+  "title": "The muss instrument registry (non-normative)",
+  "description": "The shape of spec/instruments.json: instrument ids for the track key `instrument:` and their facts. Non-normative: readers of the format do not resolve instrument ids (except the range of `piano-88`, specification section 6.2).",
+  "type": "object",
+  "required": ["status", "description", "instruments"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "status": { "const": "non-normative" },
+    "description": { "type": "string" },
+    "instruments": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/instrument" }
+    }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "pitch": {
+      "description": "A pitch as the format writes it (specification section 6.1): `E2`, `Bb3`, `C-1`.",
+      "type": "string",
+      "pattern": "^[A-G](?:##|#|bb|b)?-?[0-9]$"
+    },
+    "tuning": {
+      "type": "object",
+      "required": ["id", "name", "pitches"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string", "minLength": 1 },
+        "pitches": {
+          "description": "The open strings from the bass string up, blank-separated: the value of the track key `tuning:`.",
+          "type": "string",
+          "pattern": "^[A-G](?:##|#|bb|b)?-?[0-9](?: [A-G](?:##|#|bb|b)?-?[0-9])+$"
+        }
+      }
+    },
+    "instrument": {
+      "type": "object",
+      "required": ["id", "family", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "family": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string", "minLength": 1 },
+        "strings": { "description": "Fretted: the number of strings.", "type": "integer", "minimum": 2, "maximum": 12 },
+        "frets": { "description": "Fretted: the number of frets.", "type": "integer", "minimum": 1, "maximum": 36 },
+        "tunings": {
+          "description": "Fretted: the named tunings; the first is the default. Each has `strings` pitches.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/tuning" }
+        },
+        "range": {
+          "description": "Keyboard: the lowest and the highest key.",
+          "type": "array",
+          "prefixItems": [{ "$ref": "#/$defs/pitch" }, { "$ref": "#/$defs/pitch" }],
+          "items": false,
+          "minItems": 2
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "family": { "const": "fretted" } } },
+          "then": { "required": ["strings", "frets", "tunings"], "not": { "required": ["range"] } }
+        },
+        {
+          "if": { "properties": { "family": { "const": "keyboard" } } },
+          "then": { "required": ["range"], "not": { "anyOf": [{ "required": ["strings"] }, { "required": ["frets"] }, { "required": ["tunings"] }] } }
+        }
+      ]
+    }
+  }
+}

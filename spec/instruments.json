@@ -1,0 +1,102 @@
+{
+  "$schema": "./instruments.schema.json",
+  "status": "non-normative",
+  "description": "A registry of instrument ids for the track key `instrument:` and their facts: the strings, frets and tunings of fretted instruments (the first tuning is the default; pitches from the bass string up, as `tuning:` writes them), the range of keyboards. Non-normative: readers do not resolve instrument ids (except the range of `piano-88`, specification section 6.2); tools use it to pick and describe an instrument.",
+  "instruments": [
+    {
+      "id": "guitar-6-std",
+      "family": "fretted",
+      "name": "Six-string guitar",
+      "strings": 6,
+      "frets": 24,
+      "tunings": [
+        { "id": "standard", "name": "Standard", "pitches": "E2 A2 D3 G3 B3 E4" },
+        { "id": "drop-d", "name": "Drop D", "pitches": "D2 A2 D3 G3 B3 E4" },
+        { "id": "eb-std", "name": "E flat standard (half step down)", "pitches": "Eb2 Ab2 Db3 Gb3 Bb3 Eb4" },
+        { "id": "d-std", "name": "D standard (whole step down)", "pitches": "D2 G2 C3 F3 A3 D4" },
+        { "id": "drop-c", "name": "Drop C", "pitches": "C2 G2 C3 F3 A3 D4" },
+        { "id": "open-g", "name": "Open G", "pitches": "D2 G2 D3 G3 B3 D4" },
+        { "id": "dadgad", "name": "DADGAD", "pitches": "D2 A2 D3 G3 A3 D4" }
+      ]
+    },
+    {
+      "id": "guitar-7-std",
+      "family": "fretted",
+      "name": "Seven-string guitar",
+      "strings": 7,
+      "frets": 24,
+      "tunings": [
+        { "id": "standard", "name": "Standard", "pitches": "B1 E2 A2 D3 G3 B3 E4" },
+        { "id": "drop-a", "name": "Drop A", "pitches": "A1 E2 A2 D3 G3 B3 E4" }
+      ]
+    },
+    {
+      "id": "guitar-12-std",
+      "family": "fretted",
+      "name": "Twelve-string guitar",
+      "strings": 12,
+      "frets": 20,
+      "tunings": [
+        {
+          "id": "standard",
+          "name": "Standard, in courses (octave string first in the four lower ones)",
+          "pitches": "E3 E2 A3 A2 D4 D3 G4 G3 B3 B3 E4 E4"
+        }
+      ]
+    },
+    {
+      "id": "bass-4-std",
+      "family": "fretted",
+      "name": "Four-string bass",
+      "strings": 4,
+      "frets": 24,
+      "tunings": [
+        { "id": "standard", "name": "Standard", "pitches": "E1 A1 D2 G2" },
+        { "id": "drop-d", "name": "Drop D", "pitches": "D1 A1 D2 G2" }
+      ]
+    },
+    {
+      "id": "bass-5-std",
+      "family": "fretted",
+      "name": "Five-string bass",
+      "strings": 5,
+      "frets": 24,
+      "tunings": [
+        { "id": "standard", "name": "Standard", "pitches": "B0 E1 A1 D2 G2" }
+      ]
+    },
+    {
+      "id": "bass-6-std",
+      "family": "fretted",
+      "name": "Six-string bass",
+      "strings": 6,
+      "frets": 24,
+      "tunings": [
+        { "id": "standard", "name": "Standard", "pitches": "B0 E1 A1 D2 G2 C3" }
+      ]
+    },
+    {
+      "id": "ukulele-std",
+      "family": "fretted",
+      "name": "Ukulele",
+      "strings": 4,
+      "frets": 18,
+      "tunings": [
+        { "id": "standard", "name": "Standard, re-entrant (high G)", "pitches": "G4 C4 E4 A4" },
+        { "id": "low-g", "name": "Low G", "pitches": "G3 C4 E4 A4" }
+      ]
+    },
+    {
+      "id": "piano-88",
+      "family": "keyboard",
+      "name": "Piano, 88 keys",
+      "range": ["A0", "C8"]
+    },
+    {
+      "id": "piano-61",
+      "family": "keyboard",
+      "name": "Keyboard, 61 keys",
+      "range": ["C2", "C7"]
+    }
+  ]
+}
