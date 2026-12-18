@@ -5,7 +5,7 @@ import { FRETTED } from './families/fretted'
 import type { SongFamily } from './family'
 import type { SongIssueArgs, SongIssueCode, SongSeverity } from './codes'
 import { severityOf } from './codes'
-import { durationSpelling, spellingTicks, TUPLETS } from './durations'
+import { checkTupletRuns } from './durations'
 import type { PlayStep } from './timeline'
 import { unroll } from './timeline'
 import type { SongBar, SongBeat, SongDoc, SongSection, TabNote } from './types'
@@ -146,43 +146,10 @@ function checkSection<N>(doc: SongDoc<N>, section: SongSection<N>, si: number, a
       })
       if (sum !== total)
         add('bad-bar-length', { ...where, voice: vi, beat: 0 }, { actual: sum, expected: total })
-      checkTuplets(
-        voice.map((b) => b.dur),
-        (ki, tuplet) => add('incomplete-tuplet', { ...where, voice: vi, beat: ki }, { tuplet }),
-      )
+      const run = checkTupletRuns(voice.map((b) => b.dur))
+      if (run) add('incomplete-tuplet', { ...where, voice: vi, beat: run.beat }, { tuplet: run.tuplet })
     })
   })
-}
-
-/**
- * Tuplets come in whole groups: a run of beats with the same tuplet must fill a whole number of
- * `m` plain values of its shortest note (three triplet eighths = one quarter), or the renderer has
- * no bracket to draw. The first incomplete run of a voice is reported.
- */
-function checkTuplets(durs: readonly number[], report: (beat: number, tuplet: number) => void) {
-  let k = 0
-  while (k < durs.length) {
-    const s = durationSpelling(durs[k]!)
-    if (s?.tuplet === undefined) {
-      k++
-      continue
-    }
-    const tuplet = s.tuplet
-    const first = k
-    let total = 0
-    let base = Infinity
-    while (k < durs.length) {
-      const sk = durationSpelling(durs[k]!)
-      if (sk?.tuplet !== tuplet) break
-      total += durs[k]!
-      base = Math.min(base, spellingTicks({ value: sk.value, dots: sk.dots })!)
-      k++
-    }
-    if (total % (TUPLETS[tuplet]! * base) !== 0) {
-      report(first, tuplet)
-      return
-    }
-  }
 }
 
 /**

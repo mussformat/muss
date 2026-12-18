@@ -115,6 +115,184 @@ pub fn print_duration(ticks: Ticks) -> Option<String> {
     })
 }
 
+/// Where a length starts, for [`spell_ticks`]: `at` ticks after a grid line (a bar line), and the
+/// grid's period `unit` in ticks (a beat, a bar; `0`: no grid).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct SpellGrid {
+    /// Ticks from the bar line (or any grid line) to the start of the length, `≥ 0`.
+    pub at: Ticks,
+    /// The period of the grid, `≥ 0`; `0` — no grid.
+    pub unit: Ticks,
+}
+
+/// The longest stretch [`spell_ticks`] cuts into pieces (64 whole notes): a longer one between two
+/// grid lines is not spelled.
+pub const SPELL_LIMIT: Ticks = 64 * WHOLE;
+
+/// The plain lattice: every plain duration (no tuplet) is a multiple of a sixty-fourth.
+const PLAIN_UNIT: Ticks = WHOLE / 64;
+
+/// Every allowed duration, ascending, and whether its canonical spelling is a tuplet.
+fn allowed_table() -> Vec<(Ticks, bool)> {
+    let mut out: Vec<(Ticks, bool)> = spellings()
+        .into_iter()
+        .map(|(t, s)| (t, s.tuplet.is_some()))
+        .collect();
+    out.sort_unstable();
+    out
+}
+
+fn gcd(a: Ticks, b: Ticks) -> Ticks {
+    if b == 0 { a } else { gcd(b, a % b) }
+}
+
+/// The fewest pieces of `table` that add up to `len`; among those the fewest tuplet pieces; among
+/// those the greatest sequence, longest first. `None` when no pieces add up to `len`.
+fn fewest(len: Ticks, table: &[(Ticks, bool)]) -> Option<Vec<Ticks>> {
+    let g = table.iter().fold(0, |g, (t, _)| gcd(*t, g));
+    if g == 0 || len % g != 0 || len > SPELL_LIMIT {
+        return None;
+    }
+    let n = usize::try_from(len / g).ok()?;
+    let units: Vec<(usize, bool)> = table
+        .iter()
+        .filter_map(|(t, q)| Some((usize::try_from(t / g).ok()?, *q)))
+        .collect();
+    // (pieces, tuplet pieces) of the best cut of every length up to `n` units.
+    let mut best: Vec<Option<(u32, u32)>> = alloc::vec![None; n + 1];
+    best[0] = Some((0, 0));
+    for x in 1..=n {
+        for &(u, q) in &units {
+            if u > x {
+                break;
+            }
+            if let Some((p, k)) = best[x - u] {
+                let cand = (p + 1, k + u32::from(q));
+                if best[x].is_none_or(|b| cand < b) {
+                    best[x] = Some(cand);
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    let mut x = n;
+    while x > 0 {
+        let want = best[x]?;
+        let &(u, _) = units.iter().rev().find(|&&(u, q)| {
+            u <= x && best[x - u].is_some_and(|(p, k)| (p + 1, k + u32::from(q)) == want)
+        })?;
+        out.push(Ticks::try_from(u).ok()? * g);
+        x -= u;
+    }
+    Some(out)
+}
+
+/// The tied durations that spell `length` ticks starting at `grid.at` (ticks from a bar line), in
+/// time order: every piece is an allowed duration (§5.6, [`allowed_durations`]) and they add up to
+/// `length`. `None` when there is none, when an argument is negative, or when a stretch between two
+/// grid lines that needs cutting is longer than [`SPELL_LIMIT`].
+///
+/// The rule, exactly:
+///
+/// 1. `length` 0 is no pieces; an allowed `length` is one piece, wherever it starts.
+/// 2. Otherwise the length is cut at the grid lines it crosses — the multiples of `grid.unit` after
+///    `grid.at` and before `grid.at + length` (none when `unit` is 0) — and every stretch is spelled
+///    on its own, in time order: an allowed stretch is one piece; any other is cut into the fewest
+///    pieces, then the fewest tuplet pieces, then the greatest sequence (longest first). A stretch
+///    that starts and ends on the plain lattice (multiples of 60 ticks, a sixty-fourth) is cut into
+///    plain durations only, so no tuplet appears where none was.
+///
+/// The pieces of one stretch are longest first. Tuplet pieces are not checked against each other or
+/// their neighbours: [`check_tuplet_runs`] does that for a whole voice.
+pub fn spell_ticks(length: Ticks, grid: SpellGrid) -> Option<Vec<Ticks>> {
+    if length < 0 || grid.at < 0 || grid.unit < 0 {
+        return None;
+    }
+    if length == 0 {
+        return Some(Vec::new());
+    }
+    let table = allowed_table();
+    if table.iter().any(|(t, _)| *t == length) {
+        return Some(alloc::vec![length]);
+    }
+    let end = grid.at.checked_add(length)?;
+    let mut out = Vec::new();
+    let mut at = grid.at;
+    while at < end {
+        let next = if grid.unit > 0 {
+            (at / grid.unit + 1).saturating_mul(grid.unit).min(end)
+        } else {
+            end
+        };
+        let len = next - at;
+        if table.iter().any(|(t, _)| *t == len) {
+            out.push(len);
+        } else if at % PLAIN_UNIT == 0 && len % PLAIN_UNIT == 0 {
+            let plain: Vec<(Ticks, bool)> = table.iter().copied().filter(|(_, q)| !q).collect();
+            out.extend(fewest(len, &plain)?);
+        } else {
+            out.extend(fewest(len, &table)?);
+        }
+        at = next;
+    }
+    Some(out)
+}
+
+/// The first run of tuplets that is not whole, for [`check_tuplet_runs`]: the index of its first
+/// beat and its tuplet `n`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct IncompleteTuplet {
+    /// The index of the run's first beat.
+    pub beat: usize,
+    /// The tuplet `n` of the run.
+    pub tuplet: u32,
+}
+
+/// The rule "tuplets in whole groups" (§5.6) over the durations of one voice, in order: a maximal
+/// run of beats whose canonical spellings have the same tuplet `n` (`n` in the time of `m`) must
+/// last a whole multiple of `m` times the shortest plain value of the run (a spelling without its
+/// tuplet). The first run that does not — what the reader reports as `incomplete-tuplet` — or
+/// `None`. A duration without a spelling counts as no tuplet.
+pub fn check_tuplet_runs(durs: &[Ticks]) -> Option<IncompleteTuplet> {
+    let mut k = 0;
+    while k < durs.len() {
+        let Some(tuplet) = duration_spelling(durs[k]).and_then(|s| s.tuplet) else {
+            k += 1;
+            continue;
+        };
+        let first = k;
+        let mut total: Ticks = 0;
+        let mut base: Option<Ticks> = None;
+        while k < durs.len() {
+            let Some(sk) = duration_spelling(durs[k]).filter(|s| s.tuplet == Some(tuplet)) else {
+                break;
+            };
+            total += durs[k];
+            let plain = spelling_ticks(DurationSpelling {
+                value: sk.value,
+                dots: sk.dots,
+                tuplet: None,
+            });
+            base = match (base, plain) {
+                (Some(b), Some(p)) => Some(b.min(p)),
+                (b, p) => b.or(p),
+            };
+            k += 1;
+        }
+        let m = Ticks::from(tuplet_time(tuplet).unwrap_or(1));
+        let group = m * base.unwrap_or(1);
+        if group == 0 || total % group != 0 {
+            return Some(IncompleteTuplet {
+                beat: first,
+                tuplet,
+            });
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
