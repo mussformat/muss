@@ -44,6 +44,102 @@ function picks(n) {
   return out
 }
 
+/** Every bar's attributes after the bar before it (or the section start), after nothing, and the
+ * way back (a bar's after the next one's: a strum or a swing may not be unset). */
+function barAttributes(doc, section) {
+  const ctx = m.barContexts(doc, section)
+  const start = m.sectionStart(doc, section)
+  return ctx.map((c, i) => [
+    nullish(m.barAttributes(i === 0 ? start : ctx[i - 1], c)),
+    nullish(m.barAttributes(undefined, c)),
+    i + 1 < ctx.length ? nullish(m.barAttributes(ctx[i + 1], c)) : null,
+  ])
+}
+
+/** A deterministic sequence of numbers in [0, n): a linear congruential generator. */
+function lcg(seed) {
+  let x = seed >>> 0
+  return (n) => {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+    return x % n
+  }
+}
+
+/** What does not depend on a file: the helpers of the API over ranges of their arguments. */
+function api() {
+  const out = []
+  const grids = [
+    [0, 0],
+    [0, 960],
+    [480, 960],
+    [320, 960],
+    [100, 960],
+    [0, 3840],
+    [1440, 1920],
+    [0, 1440],
+  ]
+  for (const [at, unit] of grids) {
+    const row = []
+    for (let len = 0; len <= 7680; len += 4) row.push(nullish(m.spellTicks(len, { at, unit })))
+    out.push(['spell ticks', at, unit, row])
+  }
+  out.push([
+    'spell ticks edges',
+    [
+      [-1, 0, 0],
+      [960, -1, 0],
+      [960, 0, -1],
+      [m.SPELL_LIMIT + 8, 0, 0],
+      [m.SPELL_LIMIT + 60, 0, 0],
+      [m.SPELL_LIMIT * 2, 0, m.SPELL_LIMIT],
+      [8, 0, 0],
+      [4, 0, 0],
+    ].map(([len, at, unit]) => nullish(m.spellTicks(len, { at, unit }))),
+  ])
+  const spell = []
+  for (const value of [...Array.from({ length: 71 }, (_, v) => v), 128, 256, 3840])
+    for (let dots = 0; dots <= 3; dots++)
+      for (const tuplet of [undefined, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+        spell.push(
+          nullish(m.spellingTicks(tuplet === undefined ? { value, dots } : { value, dots, tuplet })),
+        )
+  out.push(['spelling ticks', spell])
+  out.push(['tuplet time', Array.from({ length: 13 }, (_, n) => nullish(m.tupletTime(n)))])
+  const r = lcg(7)
+  const pool = [...m.ALLOWED_DURATIONS, 100, 7, 1000]
+  const runs = []
+  for (let i = 0; i < 3000; i++) {
+    const durs = Array.from({ length: 1 + r(9) }, () => pool[r(pool.length)])
+    // Runs of one tuplet are what the rule is about: repeat a duration now and then.
+    if (r(2) === 0) durs.push(...Array.from({ length: r(6) }, () => durs[0]))
+    runs.push([durs, nullish(m.checkTupletRuns(durs))])
+  }
+  out.push(['tuplet runs', runs])
+  const keys = []
+  for (let sharps = -9; sharps <= 9; sharps++)
+    for (const minor of [false, true]) {
+      const k = m.keyFromSignature(sharps, minor)
+      keys.push([sharps, minor, nullish(k), k ? [m.printKey(k), m.keySignature(k)] : null])
+    }
+  out.push(['key from signature', keys])
+  const words = ['C4', 'F#3', 'Bb-1', 'B##9', 'Cbb0', 'H4', 'c4', 'C10', 'C-10', 'E', '', 'C#-1']
+  out.push(['parse pitch', words.map((w) => nullish(m.parsePitch(w)))])
+  const keyWords = ['A minor', 'F# major', 'Bb major', 'A  minor', 'a minor', 'A', 'Cb major', 'E#\tminor']
+  out.push(['parse key', keyWords.map((w) => nullish(m.parseKey(w)))])
+  out.push(['instruments', m.instruments()])
+  const ids = [...m.instruments().map((i) => i.id), 'piano', 'guitar-6']
+  out.push([
+    'instrument',
+    ids.map((id) => {
+      const i = m.instrument(id)
+      return i
+        ? [id, nullish(m.tuningOf(i)), nullish(m.midiRange(i)), nullish(m.keyboardRange(id))]
+        : [id, null, null, nullish(m.keyboardRange(id))]
+    }),
+  ])
+  return out
+}
+
 function probe(text) {
   const out = []
   const r = m.parseWork(text, OPTS)
@@ -74,6 +170,8 @@ function probe(text) {
     return id === undefined ? undefined : m.arrangement(work, id)
   }
 
+  const leadDoc = first === undefined ? undefined : m.arrangement(work, first)
+  const leadTimeline = leadDoc ? attempt(() => m.songTimeline(leadDoc)) : THROW
   for (const a of work.arrangements) {
     const doc = m.arrangement(work, a.id)
     if (!doc) {
@@ -90,6 +188,16 @@ function probe(text) {
       doc.notation === 'chart' || doc.track.family === 'fretted' || doc.track.family === 'keyboard'
     const music = (d, t) => attempt(() => (keys ? m.keyboardMusic(d, t) : m.toMusic(d, t)))
     if (known) out.push(['music', a.id, music(doc, t)])
+    out.push(['atoms', a.id, attempt(() => m.atomMusic(doc, t))])
+    // With the timeline of the first arrangement: the bars this one does not have are left out.
+    if (leadTimeline !== THROW) out.push(['stale atoms', a.id, attempt(() => m.atomMusic(doc, leadTimeline))])
+    // The song cut short read with its own timeline: the played bars it lost are left out.
+    const cut =
+      doc.sections.length > 1
+        ? { ...doc, sections: doc.sections.slice(0, -1) }
+        : { ...doc, sections: doc.sections.map((s) => ({ ...s, bars: s.bars.slice(0, 1) })) }
+    out.push(['cut atoms', a.id, attempt(() => m.atomMusic(cut, t))])
+    out.push(['bar attributes', a.id, doc.sections.map((s) => barAttributes(doc, s))])
     if (doc.notation === 'chart') out.push(['chart bars', m.chartBars(t)])
     const ref = { song: work.id, arrangement: a.id, rev: m.skeletonRev(doc) }
     const n = t.bars.length
@@ -165,7 +273,9 @@ function files(args) {
   return out
 }
 
-for (const path of files(process.argv.slice(2))) {
+const args = process.argv.slice(2)
+if (args.includes('@api')) process.stdout.write(JSON.stringify({ file: '@api', out: api() }) + '\n')
+for (const path of files(args.filter((a) => a !== '@api'))) {
   const text = readFileSync(path, 'utf8')
   let out
   try {

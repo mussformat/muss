@@ -64,6 +64,8 @@ section theme strum=>D-DU>D-DU
 19. [MIDI (outside the format)](#19-midi-outside-the-format)
 - [Appendix A. Chord symbols](#appendix-a-chord-symbols)
 - [Appendix B. Strum patterns](#appendix-b-strum-patterns)
+- [Appendix C. Instrument registry (non-normative)](#appendix-c-instrument-registry-non-normative)
+- [Appendix D. General MIDI drum map (non-normative)](#appendix-d-general-midi-drum-map-non-normative)
 
 ---
 
@@ -257,7 +259,7 @@ The closed list of `source-kind`: `midi`, `midi-performance`, `guitar-pro`, `mus
 | Key | Value |
 | --- | --- |
 | `family` | required, no default: the instrument family (§6) |
-| `instrument` | required: an instrument identifier (`guitar-6-std`, `piano-88`); readers do not resolve it, except where a family says so |
+| `instrument` | required: an instrument identifier (`guitar-6-std`, `piano-88`); readers do not resolve it, except where a family says so. Tools find known ids in the non-normative registry (Appendix C) |
 | `voices` | optional for any family: 1–4 distinct slugs, blank-separated (`bad-voices`); when present, every voice of every bar is labelled (§5.5) |
 
 Other keys belong to the family (§6). A key the family does not define is `unknown-track-key { key }`
@@ -1453,6 +1455,14 @@ of 0; a key of more than 7 accidentals or a mode other than 0, 1), and the limit
 `too-many-tracks` (1024), `too-many-events` (4 194 304 in all). A reader never allocates by a length or a
 count it was told rather than one it has read.
 
+**Notes.** `smf_notes(smf)` pairs note-ons with note-offs, each track on its own: a note starts at a
+note-on with a velocity above 0 and ends at a note-off of the same channel and key (a note-off event, or a
+note-on with velocity 0); first in, first out — a note-off ends the earliest note of its channel and key
+still sounding, so a key struck twice before its note-off sounds twice; a note-off with no such note is
+ignored; a note still sounding at the end of its track ends at its End of Track; a note-off at the tick of
+its note-on gives a note of length 0. The notes are ordered by their start, then by track, then as their
+note-ons stand in the file.
+
 The writer is canonical: the header of 6 bytes, every event with its full status byte (no running
 status), delta times in the shortest form, End of Track at the track's end. Reading what it wrote gives the
 same events. It never writes what a reader refuses: values out of range are masked or brought into range
@@ -1578,3 +1588,51 @@ matching its parity. When no unit fits, the grid is the first of those units on 
 lies (else the bar's step length); each strum on that grid whose direction differs from the hand's
 direction there (down on even multiples) is `against-pendulum { expected, offset }`, `expected` being
 `down` or `up`.
+
+---
+
+## Appendix C. Instrument registry (non-normative)
+
+This appendix is **non-normative**: a reader conforms without it, and nothing here changes what a file
+means. Readers do not resolve the track key `instrument:` (§4.3); the only id a reader knows is
+`piano-88`, whose range the `keyboard` family checks (§6.2).
+
+`spec/instruments.json` (its shape: `spec/instruments.schema.json`) lists instrument ids and their facts
+for tools that pick, describe or set up an instrument — a converter that needs a bass, an editor's tuning
+menu. Each instrument has an `id` (a slug, what `instrument:` writes), its `family` and an English `name`;
+a `fretted` one has `strings`, `frets` and `tunings` — named tunings, each an `id`, a `name` and `pitches`
+(the open strings from the bass string up, exactly as `tuning:` writes them), the default first; a
+`keyboard` one has its `range`, the lowest and the highest key.
+
+| Id | Family | Facts |
+| --- | --- | --- |
+| `guitar-6-std` | fretted | 6 strings, 24 frets; `standard` E2 A2 D3 G3 B3 E4, `drop-d`, `eb-std` (half step down), `d-std`, `drop-c`, `open-g`, `dadgad` |
+| `guitar-7-std` | fretted | 7 strings, 24 frets; `standard` B1 E2 A2 D3 G3 B3 E4, `drop-a` |
+| `guitar-12-std` | fretted | 12 strings in 6 courses, 20 frets; `standard` E3 E2 A3 A2 D4 D3 G4 G3 B3 B3 E4 E4 |
+| `bass-4-std` | fretted | 4 strings, 24 frets; `standard` E1 A1 D2 G2, `drop-d` |
+| `bass-5-std` | fretted | 5 strings, 24 frets; `standard` B0 E1 A1 D2 G2 |
+| `bass-6-std` | fretted | 6 strings, 24 frets; `standard` B0 E1 A1 D2 G2 C3 |
+| `ukulele-std` | fretted | 4 strings, 18 frets; `standard` G4 C4 E4 A4 (re-entrant), `low-g` |
+| `piano-88` | keyboard | A0–C8 (MIDI 21–108) |
+| `piano-61` | keyboard | C2–C7 (MIDI 36–96) |
+
+The readers carry the registry as data (`instrument(id)`, `instruments()`); the JSON file is the source
+and a test of each reader holds its table equal to it. Ids are added, never renamed; an id a tool does not
+find is not an error of the file.
+
+## Appendix D. General MIDI drum map (non-normative)
+
+This appendix is **non-normative**, like §19: it serves tools that read or write drums in MIDI. The atoms
+of the reserved family `percussion` are not defined by version 1 (§6.3).
+
+`spec/gm-drums.json` names every key 35–81 of the General MIDI percussion channel (channel 10, `9` from 0)
+with a short kebab-case name, and gives the name General MIDI uses. The Rust crate looks it up with
+`gm_drum(key)` and `gm_drum_key(name)`.
+
+| Keys | Names |
+| --- | --- |
+| 35–40 | `kick-acoustic`, `kick`, `side-stick`, `snare`, `clap`, `snare-electric` |
+| 41–48 | `tom-floor-low`, `hi-hat-closed`, `tom-floor-high`, `hi-hat-pedal`, `tom-low`, `hi-hat-open`, `tom-low-mid`, `tom-high-mid` |
+| 49–59 | `crash`, `tom-high`, `ride`, `china`, `ride-bell`, `tambourine`, `splash`, `cowbell`, `crash-2`, `vibraslap`, `ride-2` |
+| 60–70 | `bongo-high`, `bongo-low`, `conga-high-mute`, `conga-high-open`, `conga-low`, `timbale-high`, `timbale-low`, `agogo-high`, `agogo-low`, `cabasa`, `maracas` |
+| 71–81 | `whistle-short`, `whistle-long`, `guiro-short`, `guiro-long`, `claves`, `wood-block-high`, `wood-block-low`, `cuica-mute`, `cuica-open`, `triangle-mute`, `triangle-open` |

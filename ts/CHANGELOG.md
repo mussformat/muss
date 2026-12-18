@@ -1,5 +1,35 @@
 # Changelog — mussformat (TypeScript)
 
+## 0.3.0
+
+Versions are aligned from here on: the TypeScript package and the Rust crate share the minor
+version (the same shared API and format), and each has its own patches. There is no 0.2.0 of the
+TypeScript package.
+
+The API that producers of `muss` (converters, editors) had to rebuild from private parts; the Rust
+crate (0.3.0) has the same, and the differential harness holds the two equal. Reading and printing do
+not change.
+
+- `spellTicks(length, { at, unit })`: a length in ticks as tied durations the format spells, in time
+  order — one piece when the length is allowed; else cut at the grid lines it crosses, each stretch in
+  its fewest pieces (then the fewest tuplets, longest first), plain durations only on the plain
+  lattice; `undefined` when nothing spells it or the length is over `SPELL_LIMIT` (64 whole notes). `checkTupletRuns(durs)`:
+  the rule "tuplets in whole groups" (§5.6). `spellingTicks` (now `undefined` for a value not in
+  `NOTE_VALUES` or dots other than 0, 1, 2), `tupletTime`, `TUPLETS`, `NOTE_VALUES` are exported.
+- `keyFromSignature(sharps, minor)`: the key of a MIDI key signature, the inverse of `keySignature`.
+  `parseKey`, `parsePitch`, `parseMeter`, `printKey`, `printPitch`, `printMeter` are exported.
+- `barAttributes(before, ctx)`, `applyBarAttributes(bar, attrs)` (replaces a bar's context attributes
+  and clears those not given) and `sectionStart(doc, section)`: the inverse of `barContexts` — the
+  fewest attributes a bar writes so that, read after `before`, it means `ctx` (`undefined` when no bar
+  can: a strum or a swing in effect is never unset).
+- `atomMusic(doc, timeline?)`: the atoms of a song of any family in ticks, opaque families (drums)
+  included; a played bar of the timeline the song does not have is left out. `toMusic` and
+  `keyboardMusic` are unchanged.
+- The instrument registry, non-normative (`spec/instruments.json`, specification Appendix C):
+  `instrument(id)`, `instruments()`, `tuningOf`, `midiRange`. Built into the package; the JSON files
+  ship in its `spec/`. Readers do not use it; `keyboardRange` (the range the reader checks) is
+  exported.
+
 ## 0.1.2
 
 - An opaque family's single-note beat with beat techniques (`(hi){x-acme-swell}`) prints as a group of

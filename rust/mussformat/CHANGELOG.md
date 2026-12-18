@@ -1,5 +1,41 @@
 # Changelog — mussformat (Rust)
 
+## 0.3.0
+
+The API that producers of `muss` (converters, editors) had to rebuild from private parts. Every item
+but the MIDI ones is also in the TypeScript package (0.3.0; the two share the minor version from here on), and the differential harness holds the
+two equal. Reading and printing do not change.
+
+- `spell_ticks(length, SpellGrid { at, unit })`: a length in ticks as tied durations the format
+  spells, in time order — one piece when the length is allowed; else cut at the grid lines it crosses,
+  each stretch in its fewest pieces (then the fewest tuplets, longest first), plain durations only on
+  the plain lattice; `None` when nothing spells it or the length is over `SPELL_LIMIT` (64 whole
+  notes).
+  `check_tuplet_runs(durs)` (`IncompleteTuplet`): the rule "tuplets in whole groups" (§5.6), the one the
+  reader reports as `incomplete-tuplet`. `spelling_ticks` (now `const`, and `None` for a value not in
+  `NOTE_VALUES` or more than two dots), `tuplet_time`, `TUPLETS`, `NOTE_VALUES` are exported at the
+  root. The table of spellings is built at compile time.
+- `key_from_signature(sharps, minor)`: the key of a MIDI key signature, the inverse of
+  `key_signature`. `parse_key`, `parse_pitch`, `parse_meter`, `print_key`, `print_pitch`,
+  `print_meter` are exported at the root.
+- `bar_attributes(before, ctx)` (`BarAttributes`, with `apply`, which replaces a bar's context
+  attributes and clears those not given) and `section_start(doc, section)`: the
+  inverse of `bar_contexts` — the fewest attributes a bar writes so that, read after `before`, it means
+  `ctx` (`None` when no bar can: a strum or a swing in effect is never unset).
+- `atom_music(doc, timeline)` (`AtomNote`): the atoms of a song of any family in ticks, opaque families
+  (drums) included — onset, duration, voice, the atom and its techniques as written, the beat's
+  techniques, the sounding pitch where the family gives one; a played bar of the timeline the song
+  does not have is left out. `to_music` and `keyboard_music` are unchanged.
+- The instrument registry, non-normative: `spec/instruments.json` (shape:
+  `spec/instruments.schema.json`; specification Appendix C) — guitars (6, 7, 12 strings; tunings
+  `standard`, `drop-d`, `eb-std`, `d-std`, `drop-c`, `open-g`, `dadgad`), basses (4, 5, 6 strings),
+  ukulele, `piano-88`, `piano-61`. `instrument(id)`, `instruments()`, `Instrument`, `Tuning`
+  (`default_tuning`, `tuning`, `midi_range`). Built into the crate; the JSON files ship in the crate's
+  `spec/`. Readers do not use it; `keyboard_range` (the range the reader checks) is exported.
+- MIDI: `smf_notes(&smf)` (`SmfNote`) pairs note-ons with note-offs, first in, first out per channel
+  and key (rule in §19.2); `gm_drum(key)`, `gm_drum_key(name)`, `GM_DRUMS`: the General MIDI drum map,
+  non-normative (`spec/gm-drums.json`, Appendix D); `MIDI_ERROR_CODES` and `MidiErrorCode::describe`.
+
 ## 0.2.0
 
 MIDI, outside the format, with the feature `midi` (default; `no_std` with `alloc`):

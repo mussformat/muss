@@ -7,7 +7,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::codes::{SongIssueArgs, SongIssueCode, SongSeverity};
-use super::durations::{DurationSpelling, duration_spelling, spelling_ticks, tuplet_time};
+use super::durations::{IncompleteTuplet, check_tuplet_runs};
 use super::families::fretted::FRETTED;
 use super::family::SongFamily;
 use super::timeline::{PlayStep, unroll};
@@ -340,7 +340,7 @@ fn check_section(doc: &SongDoc, section: &SongSection, si: usize, out: &mut Out)
                 );
             }
             let durs: Vec<Ticks> = voice.iter().map(|b| b.dur).collect();
-            if let Some((ki, tuplet)) = check_tuplets(&durs) {
+            if let Some(IncompleteTuplet { beat: ki, tuplet }) = check_tuplet_runs(&durs) {
                 out.add(
                     SongIssueCode::IncompleteTuplet,
                     SongPath::beat(si, bi, vi, ki),
@@ -349,44 +349,6 @@ fn check_section(doc: &SongDoc, section: &SongSection, si: usize, out: &mut Out)
             }
         }
     }
-}
-
-/// Tuplets come in whole groups: a run of beats with the same tuplet must fill a whole number of
-/// `m` plain values of its shortest note (three triplet eighths = one quarter). The first incomplete
-/// run of a voice: its first beat and its tuplet.
-fn check_tuplets(durs: &[Ticks]) -> Option<(usize, u32)> {
-    let mut k = 0;
-    while k < durs.len() {
-        let Some(tuplet) = duration_spelling(durs[k]).and_then(|s| s.tuplet) else {
-            k += 1;
-            continue;
-        };
-        let first = k;
-        let mut total: Ticks = 0;
-        let mut base: Option<Ticks> = None;
-        while k < durs.len() {
-            let Some(sk) = duration_spelling(durs[k]).filter(|s| s.tuplet == Some(tuplet)) else {
-                break;
-            };
-            total += durs[k];
-            let plain = spelling_ticks(DurationSpelling {
-                value: sk.value,
-                dots: sk.dots,
-                tuplet: None,
-            });
-            base = match (base, plain) {
-                (Some(b), Some(p)) => Some(b.min(p)),
-                (b, p) => b.or(p),
-            };
-            k += 1;
-        }
-        let m = Ticks::from(tuplet_time(tuplet).unwrap_or(1));
-        let group = m * base.unwrap_or(1);
-        if group == 0 || total % group != 0 {
-            return Some((first, tuplet));
-        }
-    }
-    None
 }
 
 /// Repeats and voltas: repeats are flat; inside a repeat, ONE group of endings with the same passes

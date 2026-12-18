@@ -25,6 +25,14 @@ export interface KeyboardTrack {
 /** Instruments of the content registry with a known range (MIDI): `piano-88` is A0…C8. */
 const RANGES: ReadonlyMap<string, readonly [number, number]> = new Map([['piano-88', [21, 108]]])
 
+/**
+ * The range (MIDI) of an instrument whose range the reader checks (§6.2): `piano-88` is A0…C8 —
+ * the only one; the registry (`instrument`) knows more, the reader does not use it.
+ */
+export function keyboardRange(instrument: string): readonly [number, number] | undefined {
+  return RANGES.get(instrument)
+}
+
 const HANDS: readonly string[] = ['rh', 'lh', 'rh2', 'lh2']
 const NOTE_KEYS: ReadonlySet<string> = new Set(['t', 'f', 'st', 'g'])
 
@@ -117,7 +125,7 @@ export function keyPitchOf(n: KeyNote): number {
 export const KEYBOARD: SongFamily<KeyNote, KeyboardTrack> = {
   id: 'keyboard',
   facts: (track: SongTrack) => {
-    const range = RANGES.get(track.instrument)
+    const range = keyboardRange(track.instrument)
     return range ? { range } : {}
   },
   trackKeys: [],

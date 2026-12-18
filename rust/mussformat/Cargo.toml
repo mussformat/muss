@@ -1,12 +1,13 @@
 [package]
 name = "mussformat"
-version = "0.2.0"
+version = "0.3.0"
 description = "The muss music format: read, check and print a work, its hashes, the song algebra, the notes in ticks and MIDI"
 readme = "README.md"
 keywords = ["music", "notation", "tablature", "midi", "muss"]
 categories = ["parser-implementations", "multimedia::audio", "no-std"]
-# The tests read the corpus at the repository root, which a published crate does not carry.
-include = ["src/**", "README.md", "CHANGELOG.md", "LICENSE"]
+# The tests read the corpus at the repository root, which a published crate does not carry. `spec/`
+# holds copies of the non-normative registries of the repository's `spec/` (tools/registry/gen.mjs).
+include = ["src/**", "spec/**", "README.md", "CHANGELOG.md", "LICENSE"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

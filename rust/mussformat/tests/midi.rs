@@ -10,8 +10,9 @@ use std::path::{Path, PathBuf};
 
 use mussformat::midi::{Event, EventKind, MidiErrorCode, Smf, SmfLimits, Track, meta};
 use mussformat::{
-    CORE_FAMILIES, MidiExportError, MidiExportOptions, SongDoc, WorkParseOptions, arrangement,
-    parse_work, read_smf, read_smf_with, smf_json, song_to_smf, songs_to_smf, write_smf,
+    CORE_FAMILIES, GM_DRUMS, MIDI_ERROR_CODES, MidiExportError, MidiExportOptions, SongDoc,
+    WorkParseOptions, arrangement, gm_drum, gm_drum_key, parse_work, read_smf, read_smf_with,
+    smf_json, smf_notes, song_to_smf, songs_to_smf, write_smf,
 };
 use proptest::prelude::*;
 
@@ -730,4 +731,125 @@ proptest! {
         let back: Smf = serde_json::from_value(ours).unwrap();
         prop_assert_eq!(back, x);
     }
+}
+
+// ---------- smf_notes, the drum map, the codes ----------
+
+fn on(tick: u64, channel: u8, key: u8, velocity: u8) -> Event {
+    Event {
+        tick,
+        kind: EventKind::NoteOn {
+            channel,
+            key,
+            velocity,
+        },
+    }
+}
+
+fn off(tick: u64, channel: u8, key: u8) -> Event {
+    Event {
+        tick,
+        kind: EventKind::NoteOff {
+            channel,
+            key,
+            velocity: 64,
+        },
+    }
+}
+
+#[test]
+fn notes_pair_first_in_first_out_per_channel_and_key() {
+    let track = Track {
+        events: vec![
+            on(0, 0, 60, 100),
+            on(10, 0, 60, 90), // the same key again: a second note
+            on(10, 1, 60, 80), // another channel
+            off(20, 0, 60),    // ends the first
+            on(30, 1, 60, 0),  // velocity 0 ends channel 1
+            off(35, 0, 62),    // nothing sounds: ignored
+            off(40, 0, 60),    // ends the second
+            off(45, 0, 60),    // nothing left: ignored
+            on(50, 0, 64, 70), // runs to End of Track
+            on(60, 0, 65, 70),
+            off(60, 0, 65), // a note of length 0
+        ],
+        end: 100,
+    };
+    let other = Track {
+        events: vec![on(10, 2, 40, 50), off(20, 2, 40)],
+        end: 20,
+    };
+    let smf = Smf {
+        format: 1,
+        division: 480,
+        tracks: vec![track, other],
+    };
+    let got: Vec<(usize, u8, u8, u8, u64, u64)> = smf_notes(&smf)
+        .iter()
+        .map(|n| (n.track, n.channel, n.key, n.velocity, n.start, n.end))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (0, 0, 60, 100, 0, 20),
+            (0, 0, 60, 90, 10, 40),
+            (0, 1, 60, 80, 10, 30),
+            (1, 2, 40, 50, 10, 20),
+            (0, 0, 64, 70, 50, 100),
+            (0, 0, 65, 70, 60, 60),
+        ]
+    );
+    assert!(
+        smf_notes(&Smf {
+            format: 0,
+            division: 96,
+            tracks: vec![Track::default()]
+        })
+        .is_empty()
+    );
+}
+
+#[test]
+fn the_notes_of_an_export_are_the_notes_of_the_song() {
+    let smf = export(&format!(
+        "{GUITAR}arrangement a\n  track: guitar\nsection s\n|: :4 0.6 2.5 (0.1 0.2) r :|\nform s\n"
+    ));
+    let notes = smf_notes(&smf);
+    let (onsets, ends) = self::notes(&smf);
+    assert_eq!(notes.len(), onsets.len());
+    assert_eq!(notes.len(), ends.len());
+    assert!(notes.iter().all(|n| n.track == 1 && n.end > n.start));
+    assert_eq!(notes.first().map(|n| (n.start, n.key)), Some((0, 40)));
+}
+
+#[test]
+fn the_drum_map_names_every_general_midi_percussion_key() {
+    assert_eq!(gm_drum(35), Some("kick-acoustic"));
+    assert_eq!(gm_drum(36), Some("kick"));
+    assert_eq!(gm_drum(38), Some("snare"));
+    assert_eq!(gm_drum(42), Some("hi-hat-closed"));
+    assert_eq!(gm_drum(46), Some("hi-hat-open"));
+    assert_eq!(gm_drum(49), Some("crash"));
+    assert_eq!(gm_drum(51), Some("ride"));
+    assert_eq!(gm_drum(81), Some("triangle-open"));
+    assert_eq!(gm_drum(34), None);
+    assert_eq!(gm_drum(82), None);
+    assert_eq!(gm_drum_key("ride-bell"), Some(53));
+    assert_eq!(GM_DRUMS.len(), 47);
+}
+
+#[test]
+fn every_midi_code_has_words_and_the_specification_lists_it() {
+    let spec = fs::read_to_string(root().join("spec/muss.md")).unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for code in MIDI_ERROR_CODES {
+        assert!(spec.contains(&format!("`{}`", code.as_str())), "{code}");
+        let words = code.describe();
+        assert!(!words.is_empty() && words.is_ascii(), "{code}");
+        assert!(seen.insert(words), "{code}: words used twice");
+    }
+    assert_eq!(
+        MidiErrorCode::Truncated.describe(),
+        "a chunk or an event runs past the end of its data"
+    );
 }

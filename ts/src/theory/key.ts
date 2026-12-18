@@ -26,6 +26,21 @@ export function keySignature(key: Key): number {
   return key.mode === 'major' ? fifths : fifths - 3
 }
 
+/** The steps on the circle of fifths from F: the order of sharps. */
+const SHARP_ORDER: readonly PitchClass['step'][] = ['F', 'C', 'G', 'D', 'A', 'E', 'B']
+
+/**
+ * The key of a MIDI key signature (the inverse of `keySignature`): `sharps` −7…7 (negative — flats)
+ * and the mode. `keyFromSignature(-3, false)` is E♭ major, `(3, true)` F♯ minor; `undefined` outside
+ * −7…7 or for a number that is not whole.
+ */
+export function keyFromSignature(sharps: number, minor: boolean): Key | undefined {
+  if (!Number.isInteger(sharps) || sharps < -7 || sharps > 7) return undefined
+  const place = sharps + (minor ? 3 : 0) + 1
+  const tonic = { step: SHARP_ORDER[mod(place, 7)]!, alter: Math.floor(place / 7) } as PitchClass
+  return { tonic, mode: minor ? 'minor' : 'major' }
+}
+
 /**
  * The interval to transpose a piece in `key` by `semitones`: of the target tonics
  * that sound `semitones` away (spelled with at most one accidental), the one whose key has the

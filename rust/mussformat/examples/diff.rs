@@ -51,6 +51,150 @@ fn print(d: &SongDoc) -> Value {
 const THROW: &str = "THROW";
 const PIECE_BARS: usize = 64;
 
+/// Every bar's attributes after the bar before it (or the section start), after nothing, and the
+/// way back (a bar's after the next one's: a strum or a swing may not be unset).
+fn bar_attributes_of(doc: &SongDoc, section: &SongSection) -> Value {
+    let ctx = bar_contexts(doc, section);
+    let start = section_start(doc, section);
+    let rows: Vec<Value> = ctx
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let before = if i == 0 { &start } else { &ctx[i - 1] };
+            json!([
+                val(&bar_attributes(Some(before), c)),
+                val(&bar_attributes(None, c)),
+                ctx.get(i + 1)
+                    .map_or(Value::Null, |next| val(&bar_attributes(Some(next), c))),
+            ])
+        })
+        .collect();
+    Value::from(rows)
+}
+
+/// A deterministic sequence of numbers in [0, n): a linear congruential generator.
+struct Lcg(u32);
+
+impl Lcg {
+    fn next(&mut self, n: usize) -> usize {
+        self.0 = self.0.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        self.0 as usize % n
+    }
+}
+
+/// What does not depend on a file: the helpers of the API over ranges of their arguments.
+fn api() -> Vec<Value> {
+    let mut out: Vec<Value> = Vec::new();
+    let grids: [(Ticks, Ticks); 8] = [
+        (0, 0),
+        (0, 960),
+        (480, 960),
+        (320, 960),
+        (100, 960),
+        (0, 3840),
+        (1440, 1920),
+        (0, 1440),
+    ];
+    for (at, unit) in grids {
+        let row: Vec<Value> = (0..=7680)
+            .step_by(4)
+            .map(|len| val(&spell_ticks(len, SpellGrid { at, unit })))
+            .collect();
+        out.push(json!(["spell ticks", at, unit, row]));
+    }
+    let edges: Vec<Value> = [
+        (-1, 0, 0),
+        (960, -1, 0),
+        (960, 0, -1),
+        (SPELL_LIMIT + 8, 0, 0),
+        (SPELL_LIMIT + 60, 0, 0),
+        (SPELL_LIMIT * 2, 0, SPELL_LIMIT),
+        (8, 0, 0),
+        (4, 0, 0),
+    ]
+    .into_iter()
+    .map(|(len, at, unit)| val(&spell_ticks(len, SpellGrid { at, unit })))
+    .collect();
+    out.push(json!(["spell ticks edges", edges]));
+    let mut spell: Vec<Value> = Vec::new();
+    for value in (0..=70).chain([128, 256, 3840]) {
+        for dots in 0..=3 {
+            for tuplet in [None, Some(0), Some(1), Some(2), Some(3), Some(4)]
+                .into_iter()
+                .chain((5..=10).map(Some))
+            {
+                spell.push(val(&spelling_ticks(DurationSpelling {
+                    value,
+                    dots,
+                    tuplet,
+                })));
+            }
+        }
+    }
+    out.push(json!(["spelling ticks", spell]));
+    let times: Vec<Value> = (0..13).map(|n| val(&tuplet_time(n))).collect();
+    out.push(json!(["tuplet time", times]));
+    let mut r = Lcg(7);
+    let mut pool = allowed_durations();
+    pool.extend([100, 7, 1000]);
+    let mut runs: Vec<Value> = Vec::new();
+    for _ in 0..3000 {
+        let n = 1 + r.next(9);
+        let mut durs: Vec<Ticks> = (0..n).map(|_| pool[r.next(pool.len())]).collect();
+        if r.next(2) == 0 {
+            let k = r.next(6);
+            let first = durs[0];
+            durs.extend(core::iter::repeat_n(first, k));
+        }
+        let res = val(&check_tuplet_runs(&durs));
+        runs.push(json!([durs, res]));
+    }
+    out.push(json!(["tuplet runs", runs]));
+    let mut keys: Vec<Value> = Vec::new();
+    for sharps in -9..=9i8 {
+        for minor in [false, true] {
+            let k = key_from_signature(sharps, minor);
+            let words = k.map(|k| json!([print_key(k), key_signature(k)]));
+            keys.push(json!([sharps, minor, val(&k), words]));
+        }
+    }
+    out.push(json!(["key from signature", keys]));
+    let words = [
+        "C4", "F#3", "Bb-1", "B##9", "Cbb0", "H4", "c4", "C10", "C-10", "E", "", "C#-1",
+    ];
+    let pitches: Vec<Value> = words.iter().map(|w| val(&parse_pitch(w))).collect();
+    out.push(json!(["parse pitch", pitches]));
+    let key_words = [
+        "A minor",
+        "F# major",
+        "Bb major",
+        "A  minor",
+        "a minor",
+        "A",
+        "Cb major",
+        "E#\tminor",
+    ];
+    let parsed: Vec<Value> = key_words.iter().map(|w| val(&parse_key(w))).collect();
+    out.push(json!(["parse key", parsed]));
+    out.push(json!(["instruments", val(&instruments())]));
+    let mut ids: Vec<&str> = instruments().iter().map(|i| i.id).collect();
+    ids.extend(["piano", "guitar-6"]);
+    let found: Vec<Value> = ids
+        .iter()
+        .map(|id| match instrument(id) {
+            Some(i) => json!([
+                id,
+                val(&i.default_tuning()),
+                val(&i.midi_range()),
+                val(&keyboard_range(id))
+            ]),
+            None => json!([id, null, null, val(&keyboard_range(id))]),
+        })
+        .collect();
+    out.push(json!(["instrument", found]));
+    out
+}
+
 fn probe(text: &str) -> Vec<Value> {
     let opts = WorkParseOptions::with_families(CORE_FAMILIES);
     let popts = WorkPrintOptions {
@@ -94,6 +238,10 @@ fn probe(text: &str) -> Vec<Value> {
         arrangement(&work, q.arrangement.as_deref().or(first.as_deref())?)
     };
 
+    let lead_timeline = first
+        .as_deref()
+        .and_then(|id| arrangement(&work, id))
+        .and_then(|d| song_timeline(&d).ok());
     for a in &work.arrangements {
         let Some(doc) = arrangement(&work, &a.id) else {
             out.push(json!(["arrangement", a.id, "none"]));
@@ -117,6 +265,39 @@ fn probe(text: &str) -> Vec<Value> {
         if known {
             out.push(json!(["music", a.id, music(&doc, &t)]));
         }
+        out.push(json!([
+            "atoms",
+            a.id,
+            atom_music(&doc, Some(&t)).map_or(Value::from(THROW), |x| val(&x))
+        ]));
+        // With the timeline of the first arrangement: the bars this one does not have are left out.
+        if let Some(lt) = &lead_timeline {
+            out.push(json!([
+                "stale atoms",
+                a.id,
+                atom_music(&doc, Some(lt)).map_or(Value::from(THROW), |x| val(&x))
+            ]));
+        }
+        // The song cut short read with its own timeline: the played bars it lost are left out.
+        let mut cut = doc.clone();
+        if cut.sections.len() > 1 {
+            cut.sections.pop();
+        } else {
+            for s in &mut cut.sections {
+                s.bars.truncate(1);
+            }
+        }
+        out.push(json!([
+            "cut atoms",
+            a.id,
+            atom_music(&cut, Some(&t)).map_or(Value::from(THROW), |x| val(&x))
+        ]));
+        let attrs: Vec<Value> = doc
+            .sections
+            .iter()
+            .map(|s| bar_attributes_of(&doc, s))
+            .collect();
+        out.push(json!(["bar attributes", a.id, attrs]));
         if doc.notation == SongNotation::Chart {
             out.push(json!(["chart bars", val(&chart_bars(&t))]));
         }
@@ -244,13 +425,19 @@ fn record(path: &Path) -> String {
 
 fn main() {
     std::panic::set_hook(Box::new(|info| eprintln!("panic: {info}")));
-    let paths = files(std::env::args().skip(1));
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let with_api = args.iter().any(|a| a == "@api");
+    let paths = files(args.into_iter().filter(|a| a != "@api"));
     // Deep works nest deeply: a large stack, as the TypeScript side runs with one.
     let run = std::thread::Builder::new()
         .stack_size(256 << 20)
         .spawn(move || {
             use std::io::Write;
             let mut stdout = std::io::BufWriter::new(std::io::stdout().lock());
+            if with_api {
+                let line = json!({ "file": "@api", "out": api() });
+                writeln!(stdout, "{line}").unwrap();
+            }
             for p in &paths {
                 writeln!(stdout, "{}", record(p)).unwrap();
             }

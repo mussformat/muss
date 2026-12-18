@@ -28,4 +28,11 @@ node tools/diff/run.mjs --corpus --mutants 3000 --seed 1
 The MIDI files of `corpus/midi/` are also read by mido, an independent reader: see
 [`tools/midi-mido/README.md`](tools/midi-mido/README.md).
 
+## Versions
+
+The TypeScript package and the Rust crate share the **minor** version: the same minor means the same
+shared API and the same format (the MIDI module is in Rust only for now). New shared API raises the
+minor version of both at once; a fix in one reader raises only its patch version. The file header
+`muss 1` is the format's own version and does not follow the packages.
+
 Commit messages: one line, imperative, in English.

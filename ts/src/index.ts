@@ -30,7 +30,7 @@ export {
   UNISON,
 } from './theory/interval'
 export type { Key } from './theory/key'
-export { intervalInKey, keySignature, sameKey } from './theory/key'
+export { intervalInKey, keyFromSignature, keySignature, sameKey } from './theory/key'
 export type { ChordTypeId, ChordTypeRow } from './theory/chord-types'
 export { CHORD_TYPES, chordType, isChordTypeId } from './theory/chord-types'
 export type { Chord } from './theory/chord'
@@ -127,12 +127,25 @@ export type {
   SongSeverity,
 } from './song/codes'
 export { SONG_ISSUE_CODES, SONG_ISSUE_TABLE } from './song/codes'
-export type { DurationSpelling } from './song/durations'
-export { ALLOWED_DURATIONS, durationSpelling, printDuration } from './song/durations'
+export type { DurationSpelling, IncompleteTuplet, SpellGrid } from './song/durations'
+export {
+  ALLOWED_DURATIONS,
+  checkTupletRuns,
+  durationSpelling,
+  NOTE_VALUES,
+  printDuration,
+  SPELL_LIMIT,
+  spellingTicks,
+  spellTicks,
+  TUPLETS,
+  tupletTime,
+} from './song/durations'
+export { parseKey, parseMeter, parsePitch, printKey, printMeter, printPitch } from './song/values'
 export type { SongPath, SongProblem } from './song/check'
 export { checkSong } from './song/check'
 export { describeIssue, SONG_ISSUE_WORDS } from './song/describe'
 export type {
+  BarAttributes,
   BarContext,
   PlayedBar,
   PlayStep,
@@ -141,9 +154,12 @@ export type {
   SongTimeline,
 } from './song/timeline'
 export {
+  applyBarAttributes,
+  barAttributes,
   barContexts,
   playedBarAt,
   repeatGroups,
+  sectionStart,
   songTimeline,
   toDocTick,
   toPerfTicks,
@@ -151,6 +167,8 @@ export {
 } from './song/timeline'
 export type { ChartMusic, ChordRef, NoteRef, SongChord, SongMusic, SongNote } from './song/to-music'
 export { toMusic } from './song/to-music'
+export type { AtomNote } from './song/atom-music'
+export { atomMusic } from './song/atom-music'
 export type { Span, Spot } from './song/span'
 export { spanOfBars, spanOfEntries, spotAt, spotIndex, whole } from './song/span'
 export type { ConcatError, ConcatResult } from './song/algebra'
@@ -173,9 +191,11 @@ export { FRETTED } from './song/families/fretted'
 export { pitchOf } from './song/families/fretted-pitch'
 export { chartBars, chartMusic, tabMusic } from './song/families/fretted-music'
 export type { ChartBar } from './song/families/fretted-music'
-export { KEYBOARD, keyPitchOf } from './song/families/keyboard'
+export { KEYBOARD, keyboardRange, keyPitchOf } from './song/families/keyboard'
 export { keyboardMusic } from './song/families/keyboard-music'
 export type { Stroke, StringTarget } from './fretted/stroke'
 export type { NoteStrength } from './song/family'
 export type { ExtensionData, ExtensionFault } from './song/extension'
 export { decodeBase64, extensionData, extensionFault } from './song/extension'
+export type { Instrument, Tuning } from './instruments'
+export { instrument, instruments, midiRange, tuningOf } from './instruments'

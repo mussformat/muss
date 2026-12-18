@@ -3,6 +3,7 @@
 
 #[cfg(feature = "algebra")]
 pub mod algebra;
+pub mod atom_music;
 pub mod bar;
 pub mod check;
 pub mod codes;

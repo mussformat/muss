@@ -122,6 +122,102 @@ export function barContexts<N>(doc: SongDoc<N>, section: SongSection<N>): BarCon
   })
 }
 
+/**
+ * What is in effect before the first bar of `section` of `doc` (the positional rule, §5.4): the
+ * song's meter, tempo and key, the section's strum and swing, `mf` and no hairpin; `docStart` 0.
+ * The context `barAttributes` writes a section's first bar after.
+ */
+export function sectionStart<N>(doc: SongDoc<N>, section: SongSection<N>): BarContext {
+  return {
+    meter: doc.meter,
+    tempo: doc.tempo,
+    ...(section.strum === undefined ? {} : { strum: section.strum }),
+    ...(section.swing === undefined ? {} : { swing: section.swing }),
+    ...(doc.key ? { key: doc.key } : {}),
+    dyn: 'mf',
+    hairpin: 'none',
+    docStart: 0,
+  }
+}
+
+/** The attributes a bar writes (§5.3), as the fields of a `SongBar`: what `barAttributes` gives. */
+export type BarAttributes = Pick<
+  SongBar<unknown>,
+  'meter' | 'tempo' | 'strum' | 'swing' | 'key' | 'dyn' | 'hairpin'
+>
+
+/**
+ * `bar` writing exactly `attrs`: its own `meter=`, `tempo=`, `strum=`, `swing=`, `key=`, `dyn=` and
+ * `hairpin=` are replaced, the ones not given cleared. Its other attributes (`ending=`, repeats,
+ * unknown ones) and its content are kept.
+ */
+export function applyBarAttributes<N>(bar: SongBar<N>, attrs: BarAttributes): SongBar<N> {
+  const { meter, tempo, strum, swing, key, dyn, hairpin, ...rest } = bar
+  void [meter, tempo, strum, swing, key, dyn, hairpin]
+  return { ...rest, ...attrs }
+}
+
+const sameKeyValue = (a: Key | undefined, b: Key | undefined): boolean =>
+  a === b ||
+  (a !== undefined &&
+    b !== undefined &&
+    a.mode === b.mode &&
+    a.tonic.step === b.tonic.step &&
+    a.tonic.alter === b.tonic.alter)
+
+/**
+ * The fewest attributes a bar writes so that, read after `before`, it means `ctx` (the inverse of
+ * `barContexts`; `docStart` is not an attribute and is not compared). Write them on a bar with
+ * `applyBarAttributes`, which also clears the attributes they leave out.
+ *
+ * `before` is what is in effect before the bar: the context of the bar before it in the section, or
+ * for a section's first bar `sectionStart`. `undefined` — nothing in effect is known — writes every
+ * attribute the bar can: `meter=`, `tempo=`, `key=` (a key or `none`), `dyn=`, and `strum=`,
+ * `swing=` and `hairpin=` when `ctx` has one; read after any context it means `ctx`, unless the
+ * section starts a strum or a swing `ctx` has not.
+ *
+ * One by one: `meter=`, `tempo=`, `strum=`, `swing=` when they differ; `key=` when the key differs
+ * (`key=none` when `ctx` has none); `dyn=` when the dynamic differs, with `hairpin=` when `ctx` has
+ * one (a `dyn=` ends a hairpin); with the same dynamic, `hairpin=` when it differs. `undefined` when
+ * no bar can follow `before` with `ctx`: a strum or a swing in effect is never unset.
+ */
+export function barAttributes(
+  before: BarContext | undefined,
+  ctx: BarContext,
+): BarAttributes | undefined {
+  if (before === undefined)
+    return {
+      meter: ctx.meter,
+      tempo: ctx.tempo,
+      ...(ctx.strum === undefined ? {} : { strum: ctx.strum }),
+      ...(ctx.swing === undefined ? {} : { swing: ctx.swing }),
+      key: ctx.key ?? 'none',
+      dyn: ctx.dyn,
+      ...(ctx.hairpin === 'none' ? {} : { hairpin: ctx.hairpin }),
+    }
+  const b = before
+  if ((ctx.strum === undefined && b.strum !== undefined) || (ctx.swing === undefined && b.swing !== undefined))
+    return undefined
+  const dyn = ctx.dyn === b.dyn ? undefined : ctx.dyn
+  const hairpin =
+    dyn === undefined
+      ? ctx.hairpin === b.hairpin
+        ? undefined
+        : ctx.hairpin
+      : ctx.hairpin === 'none'
+        ? undefined
+        : ctx.hairpin
+  return {
+    ...(ctx.meter.num === b.meter.num && ctx.meter.den === b.meter.den ? {} : { meter: ctx.meter }),
+    ...(ctx.tempo === b.tempo ? {} : { tempo: ctx.tempo }),
+    ...(ctx.strum === b.strum ? {} : { strum: ctx.strum }),
+    ...(ctx.swing === b.swing ? {} : { swing: ctx.swing }),
+    ...(sameKeyValue(ctx.key, b.key) ? {} : { key: ctx.key ?? 'none' }),
+    ...(dyn === undefined ? {} : { dyn }),
+    ...(hairpin === undefined ? {} : { hairpin }),
+  }
+}
+
 export interface PlayedBar {
   /** Index in `doc.form`. */
   readonly form: number

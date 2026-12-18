@@ -14,6 +14,11 @@
 //! With the `midi` feature (default), Standard MIDI Files: [`read_smf`], [`write_smf`] and the export
 //! of a song, [`song_to_smf`] (module [`midi`](mod@midi)).
 //!
+//! For producers of `muss` (converters, editors): [`spell_ticks`] and [`check_tuplet_runs`],
+//! [`key_from_signature`], [`bar_attributes`] (the inverse of [`bar_contexts`]), [`atom_music`] (the
+//! atoms of any family in ticks) and the non-normative instrument registry, [`instrument`]. With
+//! `midi`: [`smf_notes`] and the General MIDI drum map, [`gm_drum`].
+//!
 //! The music model and the theory it needs: pitches, keys, chords in INTL, meters, tempo, ticks,
 //! music as an algebra and strum patterns. The step of a strum pattern is [`PatternStep`], apart
 //! from a pitch's [`Step`].
@@ -25,6 +30,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod fretted;
+pub mod instruments;
 mod js;
 #[cfg(feature = "midi")]
 pub mod midi;
@@ -47,7 +53,11 @@ pub use theory::interval::{
     respell, same_interval, transpose_pitch, transpose_pitch_class,
 };
 
-pub use theory::key::{Key, Mode, interval_in_key, key_signature, same_key, spell_midi};
+pub use theory::key::{
+    Key, Mode, interval_in_key, key_from_signature, key_signature, same_key, spell_midi,
+};
+
+pub use song::values::{parse_key, parse_meter, parse_pitch, print_key, print_meter, print_pitch};
 
 pub use theory::chord_types::{
     CHORD_TYPES, ChordTypeId, ChordTypeRow, Level, UnknownChordType, chord_type, is_chord_type_id,
@@ -112,26 +122,34 @@ pub use song::codes::{
     SongSeverity, by_code_point, compare_issues,
 };
 
-pub use song::durations::{DurationSpelling, allowed_durations, duration_spelling, print_duration};
+pub use song::durations::{
+    DurationSpelling, IncompleteTuplet, NOTE_VALUES, SPELL_LIMIT, SpellGrid, TUPLETS,
+    allowed_durations, check_tuplet_runs, duration_spelling, print_duration, spell_ticks,
+    spelling_ticks, tuplet_time,
+};
 
 pub use song::check::{FormPlace, SongPath, SongProblem, check_song};
 
 pub use song::describe::describe_issue;
 
 pub use song::timeline::{
-    BarContext, PlayStep, PlayedBar, RepeatGroup, SectionSpan, SongTimeline, TimelineError,
-    bar_contexts, played_bar_at, repeat_groups, song_timeline, to_doc_tick, to_perf_ticks, unroll,
+    BarAttributes, BarContext, PlayStep, PlayedBar, RepeatGroup, SectionSpan, SongTimeline,
+    TimelineError, bar_attributes, bar_contexts, played_bar_at, repeat_groups, section_start,
+    song_timeline, to_doc_tick, to_perf_ticks, unroll,
 };
 
 pub use song::to_music::{ChordRef, NoteRef, SongChord, SongMusic, SongNote, to_music};
 
 pub use song::form_music::{form_music, voice_of};
 
+pub use song::atom_music::{AtomNote, atom_music};
+
 #[cfg(feature = "midi")]
 pub use midi::{
-    Event as MidiEvent, EventKind as MidiEventKind, MidiError, MidiErrorCode, MidiExportError,
-    MidiExportOptions, SMF_LIMITS, Smf, SmfLimits, Track as MidiTrack, default_program, read_smf,
-    read_smf_with, smf_json, song_to_smf, songs_to_smf, write_smf,
+    Event as MidiEvent, EventKind as MidiEventKind, GM_DRUMS, GmDrum, MIDI_ERROR_CODES, MidiError,
+    MidiErrorCode, MidiExportError, MidiExportOptions, SMF_LIMITS, Smf, SmfLimits, SmfNote,
+    Track as MidiTrack, default_program, gm_drum, gm_drum_key, read_smf, read_smf_with, smf_json,
+    smf_notes, song_to_smf, songs_to_smf, write_smf,
 };
 
 #[cfg(feature = "algebra")]
@@ -172,7 +190,7 @@ pub use song::families::fretted_pitch::pitch_of;
 
 pub use song::families::fretted_music::{ChartBar, ChartMusic, chart_bars, chart_music, tab_music};
 
-pub use song::families::keyboard::{KEYBOARD, key_pitch_of};
+pub use song::families::keyboard::{KEYBOARD, key_pitch_of, keyboard_range};
 
 pub use song::families::keyboard_music::{KeyMusicNote, keyboard_music};
 
@@ -181,3 +199,5 @@ pub use song::extension::{
 };
 
 pub use song::sha256::sha256;
+
+pub use instruments::{Instrument, Tuning, instrument, instruments};
