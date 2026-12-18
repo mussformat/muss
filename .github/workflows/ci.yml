@@ -50,6 +50,18 @@ jobs:
       - uses: taiki-e/install-action@cargo-llvm-cov
       # Measured on macOS: 94.9 % of lines, 94.7 % of regions (all features, tests and the CLI); one point of room for the Linux runner.
       - run: cargo llvm-cov --all-features --workspace --summary-only --fail-under-lines 93 --fail-under-regions 93
+  midi-mido:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r tools/midi-mido/requirements.txt
+      - run: cargo build --release --features cli
+        working-directory: rust
+      - run: python tools/midi-mido/crosscheck.py rust/target/release/muss
   rust-msrv:
     runs-on: ubuntu-latest
     defaults:

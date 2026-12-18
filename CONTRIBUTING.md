@@ -25,4 +25,7 @@ and its readers: TypeScript in `ts/`, Rust in `rust/` (Python and Go are planned
 node tools/diff/run.mjs --corpus --mutants 3000 --seed 1
 ```
 
+The MIDI files of `corpus/midi/` are also read by mido, an independent reader: see
+[`tools/midi-mido/README.md`](tools/midi-mido/README.md).
+
 Commit messages: one line, imperative, in English.
