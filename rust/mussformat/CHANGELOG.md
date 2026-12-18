@@ -3,7 +3,7 @@
 ## 0.3.0
 
 The API that producers of `muss` (converters, editors) had to rebuild from private parts. Every item
-but the MIDI ones is also in the TypeScript package (0.2.0), and the differential harness holds the
+but the MIDI ones is also in the TypeScript package (0.3.0; the two share the minor version from here on), and the differential harness holds the
 two equal. Reading and printing do not change.
 
 - `spell_ticks(length, SpellGrid { at, unit })`: a length in ticks as tied durations the format

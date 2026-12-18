@@ -1,6 +1,10 @@
 # Changelog — mussformat (TypeScript)
 
-## 0.2.0
+## 0.3.0
+
+Versions are aligned from here on: the TypeScript package and the Rust crate share the minor
+version (the same shared API and format), and each has its own patches. There is no 0.2.0 of the
+TypeScript package.
 
 The API that producers of `muss` (converters, editors) had to rebuild from private parts; the Rust
 crate (0.3.0) has the same, and the differential harness holds the two equal. Reading and printing do
