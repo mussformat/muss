@@ -1,9 +1,9 @@
 [package]
 name = "mussformat"
 version = "0.1.0"
-description = "The muss music format: read, check and print a work, its hashes, the song algebra and the notes in ticks"
+description = "The muss music format: read, check and print a work, its hashes, the song algebra, the notes in ticks and MIDI"
 readme = "README.md"
-keywords = ["music", "notation", "tablature", "parser", "muss"]
+keywords = ["music", "notation", "tablature", "midi", "muss"]
 categories = ["parser-implementations", "multimedia::audio", "no-std"]
 # The tests read the corpus at the repository root, which a published crate does not carry.
 include = ["src/**", "README.md", "CHANGELOG.md", "LICENSE"]
@@ -13,13 +13,15 @@ license.workspace = true
 repository.workspace = true
 
 [features]
-default = ["std", "nfc", "algebra"]
+default = ["std", "nfc", "algebra", "midi"]
 ## The standard library; without it the crate needs only `alloc`.
 std = []
 ## NFC normalization with the `unicode-normalization` tables; without it the host passes its own.
 nfc = ["dep:unicode-normalization"]
 ## The song algebra: spans, slice, concat, repeat, mix, origins.
 algebra = []
+## Standard MIDI Files: `read_smf` and `write_smf`.
+midi = []
 ## `serde` for the model and spans.
 serde = ["dep:serde"]
 ## The `muss` command line tool.
