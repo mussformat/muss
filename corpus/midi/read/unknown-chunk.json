@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "division": 96,
+  "tracks": [
+    {
+      "events": [
+        {"tick": 0, "type": "text", "meta": 3, "text": "Conductor"},
+        {"tick": 0, "type": "tempo", "microsPerQuarter": 500000}
+      ],
+      "end": 0
+    },
+    {
+      "events": [
+        {"tick": 0, "type": "program-change", "channel": 0, "program": 24},
+        {"tick": 0, "type": "note-on", "channel": 0, "key": 64, "velocity": 80},
+        {"tick": 96, "type": "note-off", "channel": 0, "key": 64, "velocity": 64}
+      ],
+      "end": 96
+    }
+  ]
+}

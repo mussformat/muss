@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 643fe1b7059c4ee37c58a56a38c25097629d4abbd0c3b4ddda309e11667c4c56 # shrinks to seed = 6693644748631944555, edits = [DuplicateLine(15405818307159346382, 17497696012439504096)]
+cc fd91f5bbc3e7c71e9d4bf84449811437fcff1f0fabc81da715e5b62d443607bf # shrinks to seed = 3836205124756256919, edits = [Delete(5684457327856481126, 2)]

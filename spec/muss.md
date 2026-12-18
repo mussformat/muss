@@ -61,6 +61,7 @@ section theme strum=>D-DU>D-DU
 16. [Rules that must agree in every language](#16-rules-that-must-agree-in-every-language)
 17. [Conformance](#17-conformance)
 18. [Reserved for future versions](#18-reserved-for-future-versions)
+19. [MIDI (outside the format)](#19-midi-outside-the-format)
 - [Appendix A. Chord symbols](#appendix-a-chord-symbols)
 - [Appendix B. Strum patterns](#appendix-b-strum-patterns)
 
@@ -1265,7 +1266,10 @@ unknown attributes sorted (a bare flag without `=`), separated by one SPACE.
 - `keyboard`, on a note: `t`, `f N`, `st`, `g`, `acc`, `vel N`, then unknown techniques as written; then
   the beat technique `roll`.
 - opaque families: as written.
-- A single-note beat prints its beat techniques in the note's braces; a group prints them after `)`.
+- A single-note beat prints its beat techniques in the note's braces; a group prints them after `)`. In
+  an opaque family, whose reader cannot tell a note's techniques from the beat's, a single-note beat with
+  beat techniques prints as a group of one: `(hi){x-acme-swell}` (in the braces of `hi` they would read
+  back as the note's).
 
 **Lyric lines**: under their bar, in the order of the declared layers, within a layer the line without a
 stanza first, then by stanza; the default layer is written without its id: `"`, `"2`, `"fr`, `"fr.1`;
@@ -1366,6 +1370,94 @@ Named now so that later editions do not break readers of today. None of these is
 - **A lossless syntax tree** for editors (order and comments beyond §8).
 - **Version 2**: any change of time, pitch or structure without `requires:`; an upgrade function from
   version 1 text.
+
+## 19. MIDI (outside the format)
+
+MIDI is not part of `muss 1`: a reader conforms without it, and nothing here changes what a file means.
+This section fixes what the export of a song to a Standard MIDI File (SMF) gives, so that tools agree on
+it, and what an SMF reader of a `muss` toolchain takes. The Rust crate implements both (`read_smf`,
+`write_smf`, `song_to_smf`); `corpus/midi/` holds the expected files. The import of MIDI into `muss`
+(quantization, voices, fretting) is outside this specification.
+
+### 19.1 Export
+
+`song_to_smf(song, options)` plays one arrangement's song (§10.2) into an SMF of **format 1**, division
+**960** ticks per quarter (the ticks of §11), so a tick of the timeline is a tick of the file:
+
+| `muss` | MIDI |
+| --- | --- |
+| the timeline (§11): form, repeats and voltas | played in order, unrolled: the file has the performance ticks |
+| track 0, the conductor | track name = the work's `title` |
+| the meter of the played bars | time signature (meta 0x58) at bar 0 and wherever it changes; clocks per click 96/den, 8 thirty-seconds a quarter |
+| the key in effect (`key:`, `key=`) | key signature (meta 0x59) where it is first given and wherever it changes; `key=none` after a key writes C major; a key of more than 7 accidentals is not written |
+| the tempo of the played bars | tempo (meta 0x51) at 0 and wherever it changes, 60 000 000 / tempo microseconds a quarter, rounded |
+| every entry of the form | marker (meta 0x06): the section's name, else its id |
+| track 1, the notes | track name = the arrangement's name, else its id; a program change at 0; channel 0 |
+| a `fretted` note | the sounding pitch of its position (tuning, capo, fret; `nh` the harmonic; a bend its held target, rounded to the semitone) |
+| a `keyboard` note | its sounding pitch |
+| ties `t` | one note: a tied note lengthens the note it continues (joined at the written end of the chain) |
+| the dynamic in effect | velocity `pp` 33, `p` 49, `mp` 64, `mf` 80, `f` 96, `ff` 112, `fff` 127 |
+| `g`, `acc` | velocity × 9/16, × 5/4 (the ratios of a pattern's ghost and accented strokes to a plain one), at most 127 |
+| `vel N` | velocity N, whatever the dynamic |
+| `x` (dead note) | at most a thirty-second long; in a tied chain, the last note's part only |
+| `st` (staccato) | half its length; in a tied chain, the last note's part only (`C4{st} C4{t}` is one note of the whole length) |
+| a chart (§5.8) | the strum pattern in effect strikes a voicing of the chord in effect (below) |
+
+Every track ends (End of Track) at the end of the song. Note-offs are written as `8n key 64`; at one tick
+note-offs come before note-ons, each in key order. A key never sounds twice at once on a channel: an onset
+while it sounds ends the earlier note there (two onsets at one tick are one note, the louder).
+
+**Programs** (General MIDI, from 0): `fretted` 25 (steel-string guitar), 24 when the instrument id names
+`nylon` or `classical`, 33 when it names `bass`; `keyboard` 0. An option sets another program and the
+channel. A track without notes (a family without a module) has no program change, whatever the option.
+
+**Charts.** The voicing of a chord on a `fretted` track: from the lowest string that reaches the bass (the
+slash bass, else the root) within frets 0–4 above the capo, every string at its lowest fret 0–4 that
+sounds a chord tone; strings below it, and strings with no tone in reach, are silent (`C` is x32010, `D`
+xx0232). On a `keyboard` track: the bass in octave 3, every chord tone once in octave 4. N.C. is silent.
+A down strum strikes every string of the voicing (or the `n` thinnest with `:n`), an up strum the `n`
+thinnest (4 unless written); a pick strikes the lowest string (`p`), the next one up (`p'`) or the rank
+from the top (`a`, `m`, `i`, `1`–`9`). Velocity = the dynamic's velocity × the stroke's loudness / 0.8. A
+struck string rings until it is struck again, a muted hit or a damp, a change of the chord's voicing or
+the end of the form entry; a muted hit (`x`) sounds a thirty-second at most; a miss strikes nothing.
+
+**Lost**: hairpins, swing, articulations without an entry above (`h`, `sl`, `v`, `pm`, `lr`, `f N`,
+`roll`, pick and brush directions), the brush spread, lyrics, comments, levels and every other
+arrangement. Families without a module (§6.4), `percussion` among them, export the conductor and a note
+track without notes. Arrangements of one work are alternatives, not parts: an export plays one;
+`songs_to_smf` puts several (a part each, the conductor from the first) on channels from the option's,
+skipping 9 unless it is the first; a song for which no channel is left (past 15, or 16 from channel 9) is
+an error, never a shared channel.
+
+### 19.2 Reading
+
+`read_smf(bytes)` takes an SMF of format 0 (exactly one track), 1 or 2 (tracks read as they are, as
+independent sequences) with a division in ticks per quarter, and gives every track's events at
+**absolute ticks** and the tick of its End of Track:
+
+- chunks: `MThd` first (at least 6 bytes, more skipped), then exactly as many `MTrk` chunks as the header
+  counts; chunks of other types are skipped wherever they stand; fewer than 8 bytes at the end are
+  ignored;
+- events: delta times of at most 4 bytes; running status (a meta or system exclusive event cancels it);
+  note-off and note-on (velocity 0 is kept as a note-on and ends the note), polyphonic and channel
+  pressure, control change, program change, pitch bend; system exclusive (`F0`) and escape (`F7`) kept as
+  data; meta events: tempo, time and key signature typed, text events (types 0x01–0x0F) as their bytes,
+  any other meta event as data. End of Track ends the track (the bytes after it in its chunk are ignored);
+  a track without one ends at its last event.
+
+A file that does not satisfy this is refused with the first problem found: a code and the byte offset,
+from 0. The codes: `not-smf`, `bad-header`, `bad-format`, `smpte-division`, `bad-division`, `track-count`,
+`too-many-tracks`, `truncated`, `bad-vlq`, `no-running-status`, `bad-status` (0xF1–0xF6, 0xF8–0xFE),
+`bad-data`, `bad-meta` (End of Track with data; tempo, time or key signature of the wrong length; a tempo
+of 0; a key of more than 7 accidentals or a mode other than 0, 1), and the limits: `too-large` (16 MiB),
+`too-many-tracks` (1024), `too-many-events` (4 194 304 in all). A reader never allocates by a length or a
+count it was told rather than one it has read.
+
+The writer is canonical: the header of 6 bytes, every event with its full status byte (no running
+status), delta times in the shortest form, End of Track at the track's end. Reading what it wrote gives the
+same events. It never writes what a reader refuses: values out of range are masked or brought into range
+(a tempo to 1–0xFFFFFF, a key to −7…7, format 0 with other than one track as format 1), and a text or
+other meta event carrying the number of End of Track, tempo, time or key signature is not written.
 
 ---
 

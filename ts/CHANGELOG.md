@@ -1,5 +1,12 @@
 # Changelog — mussformat (TypeScript)
 
+## 0.1.2
+
+- An opaque family's single-note beat with beat techniques (`(hi){x-acme-swell}`) prints as a group of
+  one. It printed `hi`, losing the techniques; in the note's braces they would read back as the note's.
+  The corpus case `valid/opaque-one-note-group` pins the print; found by the Rust reader's property
+  tests.
+
 ## 0.1.1
 
 Fixes found by the Rust port and the differential harness; each has a test, and those a reader

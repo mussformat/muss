@@ -1,0 +1,13 @@
+{
+  "format": 0,
+  "division": 96,
+  "tracks": [
+    {
+      "events": [
+        {"tick": 0, "type": "note-on", "channel": 0, "key": 60, "velocity": 64},
+        {"tick": 96, "type": "note-off", "channel": 0, "key": 60, "velocity": 0}
+      ],
+      "end": 224
+    }
+  ]
+}

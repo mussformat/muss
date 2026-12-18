@@ -1,0 +1,20 @@
+{
+  "format": 2,
+  "division": 120,
+  "tracks": [
+    {
+      "events": [
+        {"tick": 0, "type": "note-on", "channel": 0, "key": 60, "velocity": 64},
+        {"tick": 120, "type": "note-off", "channel": 0, "key": 60, "velocity": 0}
+      ],
+      "end": 120
+    },
+    {
+      "events": [
+        {"tick": 0, "type": "note-on", "channel": 0, "key": 72, "velocity": 64},
+        {"tick": 240, "type": "note-off", "channel": 0, "key": 72, "velocity": 0}
+      ],
+      "end": 240
+    }
+  ]
+}

@@ -32,6 +32,11 @@ code of `codes.json` has a directory.
 (`{ "from": Spot, "to": Spot, "ref"?: SongRef }`); `NAME.expected.muss` is the piece cut by `slice`,
 embedded back into a work and printed canonically. It must read back without warnings.
 
+## `midi/` — outside the format
+
+MIDI is not part of `muss 1` (`spec/muss.md`, section 19). [`midi/`](midi/README.md) holds the expected
+export of works to Standard MIDI Files and the cases of an SMF reader, for tools that implement them.
+
 ## The issue line
 
 ```

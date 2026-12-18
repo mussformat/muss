@@ -1,5 +1,5 @@
 //! The `muss` binary on the corpus: `check` gives the corpus lines, `fmt` the canonical prints,
-//! `hash --json` the `*.facts.json` files byte for byte.
+//! `hash --json` the `*.facts.json` files byte for byte, `midi` the files of `corpus/midi/export`.
 
 use std::fs;
 use std::io::Write;
@@ -362,4 +362,139 @@ fn a_text_that_is_not_utf8_is_refused_by_every_command() {
         (Some(2), format!("muss: -: not UTF-8 at byte {at}\n"))
     );
     fs::remove_dir_all(&dir).unwrap();
+}
+
+fn midi_case(name: &str) -> PathBuf {
+    root().join("corpus/midi").join(name)
+}
+
+fn bytes_out(o: &Output) -> Vec<u8> {
+    o.stdout.clone()
+}
+
+#[test]
+fn midi_writes_the_export_of_the_corpus() {
+    let dir = scratch("midi");
+    let work = root().join("samples/ode-to-joy.muss");
+    let out = dir.join("ode.mid");
+    // The first arrangement by default.
+    let o = muss(&["midi", "-o", path(&out), path(&work)]);
+    assert_eq!((o.status.code(), stdout(&o)), (Some(0), String::new()));
+    let expected = fs::read(midi_case("export/ode-to-joy.melody.mid")).unwrap();
+    assert_eq!(fs::read(&out).unwrap(), expected);
+    // `-o -` is the standard output; `--arrangement` picks one.
+    let o = muss(&["midi", "--arrangement", "strum", "-o", "-", path(&work)]);
+    assert_eq!(
+        bytes_out(&o),
+        fs::read(midi_case("export/ode-to-joy.strum.mid")).unwrap()
+    );
+    // --json is the model of the same file, as `muss smf --json` reads it.
+    let json = muss(&["midi", "--json", "--arrangement", "strum", path(&work)]);
+    let read = muss(&[
+        "smf",
+        "--json",
+        path(&midi_case("export/ode-to-joy.strum.mid")),
+    ]);
+    assert_eq!(json.status.code(), Some(0));
+    assert_eq!(stdout(&json), stdout(&read));
+    // Two arrangements: the conductor and a track each.
+    let o = muss(&[
+        "midi",
+        "--arrangement",
+        "melody",
+        "--arrangement",
+        "bass",
+        "-o",
+        path(&out),
+        path(&work),
+    ]);
+    assert_eq!(o.status.code(), Some(0));
+    let o = muss(&["smf", path(&out)]);
+    assert_eq!(
+        stdout(&o).lines().next(),
+        Some("format 1, 960 ticks per quarter, 3 tracks")
+    );
+    // From the standard input.
+    let o = muss_stdin(&["midi", "--json", "-"], &fs::read(&work).unwrap());
+    assert_eq!(o.status.code(), Some(0));
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn midi_refuses_a_work_with_errors_and_bad_usage() {
+    let work = root().join("samples/ode-to-joy.muss");
+    let bad = root().join("corpus/invalid/bad-hash/short.muss");
+    let o = muss(&["midi", "--json", path(&bad)]);
+    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(stdout(&o), "");
+    assert_eq!(
+        stderr(&o),
+        format!("{}:19:9:10 error bad-hash\n", path(&bad))
+    );
+    let w = path(&work);
+    for args in [
+        &["midi", w][..],
+        &["midi", "--json", "-o", "x.mid", w][..],
+        &["midi", "--json"][..],
+        &["midi", "--json", w, w][..],
+        &["midi", "--json", "--frob", w][..],
+        &["midi", "--json", w, "--arrangement"][..],
+        &["midi", "-o", "--json", w][..],
+        &["midi", "--output", "--arrangement", "melody", w][..],
+        &["midi", "--json", "--arrangement", "--frob", w][..],
+        &["midi", "--json", "--arrangement", "-", w][..],
+        &["midi", "--json", "--arrangement", "nope", w][..],
+        &["midi", "--json", "/no/such/file.muss"][..],
+        &["midi", "-o", "/no/such/dir/x.mid", w][..],
+        &["smf"][..],
+        &["smf", "a.mid", "b.mid"][..],
+        &["smf", "/no/such/file.mid"][..],
+    ] {
+        let o = muss(args);
+        assert_eq!(o.status.code(), Some(2), "{args:?}");
+        assert!(stderr(&o).starts_with("muss: "), "{args:?}");
+    }
+    let o = muss(&["midi", "-o", "--json", w]);
+    assert_eq!(stderr(&o), "muss: -o needs a value (see muss --help)\n");
+    let o = muss(&["midi", "--json", "--arrangement", "nope", w]);
+    assert_eq!(stderr(&o), format!("muss: {w}: no arrangement nope\n"));
+    let o = muss(&["midi", "--help"]);
+    assert_eq!(o.status.code(), Some(0));
+    assert!(stdout(&o).contains("muss midi"));
+    // After `--` every argument is the file.
+    let o = muss(&["midi", "--json", "--", w]);
+    assert_eq!(o.status.code(), Some(0));
+}
+
+#[test]
+fn smf_reads_a_file_or_tells_why_not() {
+    let good = midi_case("read/unknown-chunk.mid");
+    let o = muss(&["smf", path(&good)]);
+    assert_eq!(o.status.code(), Some(0));
+    assert_eq!(
+        stdout(&o),
+        "format 1, 96 ticks per quarter, 2 tracks\ntrack 0: 2 events, 0 notes, ends at tick 0\ntrack 1: 3 events, 1 notes, ends at tick 96\n"
+    );
+    let o = muss(&["smf", "--json", path(&good)]);
+    assert_eq!(
+        stdout(&o),
+        fs::read_to_string(midi_case("read/unknown-chunk.json")).unwrap()
+    );
+    let bad = midi_case("invalid/realtime-byte.mid");
+    let o = muss(&["smf", path(&bad)]);
+    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(stdout(&o), "");
+    assert_eq!(
+        stderr(&o),
+        format!("muss: {}: bad-status at byte 23\n", path(&bad))
+    );
+    let o = muss(&["smf", "--json", path(&bad)]);
+    assert_eq!(o.status.code(), Some(1));
+    let json: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(
+        json,
+        serde_json::json!({ "file": path(&bad), "ok": false, "code": "bad-status", "offset": 23 })
+    );
+    let o = muss_stdin(&["smf", "-"], &fs::read(&good).unwrap());
+    assert_eq!(o.status.code(), Some(0));
 }

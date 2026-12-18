@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "division": 96,
+  "tracks": [
+    {
+      "events": [
+        {"tick": 0, "type": "sys-ex", "data": [126, 127, 9, 1, 247]},
+        {"tick": 0, "type": "escape", "data": [243, 1]},
+        {"tick": 0, "type": "meta", "meta": 127, "data": [0, 0, 65]},
+        {"tick": 0, "type": "meta", "meta": 33, "data": [0]},
+        {"tick": 0, "type": "text", "meta": 1, "text": [99, 97, 102, 233]}
+      ],
+      "end": 0
+    }
+  ]
+}

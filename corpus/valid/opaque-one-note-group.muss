@@ -1,0 +1,30 @@
+muss 1
+
+meta
+  id: opaque-one-note-group
+  title: A group of one note in an opaque family
+  composer: Example Composer
+  license: CC0-1.0
+  source: own test, 2026
+  tempo: 100
+  meter: 4/4
+
+track theremin
+  family: x-acme-theremin
+  instrument: theremin
+
+track drums
+  family: percussion
+  instrument: drum-kit
+
+arrangement air
+  track: theremin
+section a
+| :4 (hi){x-acme-swell} (lo{x-acme-glide 3}){x-acme-swell x-acme-hold} hi{x-acme-glide 3}   (lo)
+form a
+
+arrangement beat
+  track: drums
+section a
+| :4 (bd){roll} (sn) (bd hh){roll} sn{acc}
+form a

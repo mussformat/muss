@@ -214,6 +214,10 @@ pub trait SongFamily: Sync {
         track: &SongTrack,
         io: &mut FamilyIssues<'_>,
     ) -> Result<BeatBody, LineFail>;
+    /// Puts the notes of one beat in the family's canonical order: the order [`beat`](Self::beat)
+    /// gives the model and the printer writes. A stable sort; the default (an opaque family) keeps
+    /// the notes as written. [`sort_beat_notes`] finds the module by its family name.
+    fn order_notes(&self, _notes: &mut [WorkNote]) {}
     /// The atom of `note` and its techniques, then `beat_effects`, in canonical order.
     fn print_note(&self, note: &WorkNote, track: &SongTrack, beat_effects: &[String]) -> String;
     /// Whether ties are checked ([`continues`](SongFamily::continues) is meaningful).
@@ -310,15 +314,21 @@ impl SongFamily for OpaqueFamily {
         })
     }
 
-    /// The atom and its techniques. As in the reference, the beat techniques of a single-note
-    /// group (`(sn){roll}`) are not printed.
+    /// The atom and its techniques. An opaque reader cannot tell a note's techniques from the
+    /// beat's, so a single note with beat techniques prints as a group of one, `(sn){roll}`: in the
+    /// note's braces they would read back as the note's.
     fn print_note(&self, note: &WorkNote, track: &SongTrack, beat_effects: &[String]) -> String {
         match note {
             WorkNote::Opaque(n) => {
-                if n.effects.is_empty() {
+                let atom = if n.effects.is_empty() {
                     n.atom.clone()
                 } else {
                     alloc::format!("{}{{{}}}", n.atom, n.effects.join(" "))
+                };
+                if beat_effects.is_empty() {
+                    atom
+                } else {
+                    alloc::format!("({atom}){{{}}}", beat_effects.join(" "))
                 }
             }
             other => print_foreign(other, track, beat_effects),
@@ -327,6 +337,17 @@ impl SongFamily for OpaqueFamily {
 
     fn print_beat_effects(&self, beat: &SongBeat) -> Vec<String> {
         beat.effects.clone()
+    }
+}
+
+/// Puts the notes of one beat of a `family` track in the canonical order of the family's module in
+/// `families` ([`SongFamily::order_notes`]): `fretted` by string, from the bass (`string` 0) up;
+/// `keyboard` by sounding pitch, low to high. A family without a module keeps the order as written.
+/// A tool that builds a beat (from MIDI, say) orders its notes so, and the reader takes them as they
+/// are.
+pub fn sort_beat_notes(families: &[&dyn SongFamily], family: &str, notes: &mut [WorkNote]) {
+    if let Some(module) = families.iter().find(|f| f.id() == family) {
+        module.order_notes(notes);
     }
 }
 

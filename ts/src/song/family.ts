@@ -148,8 +148,12 @@ export function opaqueFamily(id: string): SongFamily<OpaqueNote, unknown> {
       const fx = effects.map(effectText)
       return { notes, ...(fx.length ? { effects: fx } : {}) }
     },
-    printNote(note) {
-      return note.atom + (note.effects?.length ? `{${note.effects.join(' ')}}` : '')
+    // An opaque reader cannot tell a note's techniques from the beat's: a single note with beat
+    // techniques prints as a group of one, `(sn){roll}` (in the note's braces they would read back
+    // as the note's).
+    printNote(note, _track, beatEffects) {
+      const atom = note.atom + (note.effects?.length ? `{${note.effects.join(' ')}}` : '')
+      return beatEffects.length ? `(${atom}){${beatEffects.join(' ')}}` : atom
     },
     printBeatEffects: (beat) => [...(beat.effects ?? [])],
   }

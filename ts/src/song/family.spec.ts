@@ -54,6 +54,21 @@ describe('an opaque family (no module): atoms and techniques are kept as text', 
     expect(printBar(bar!, { family: drums, track: undefined }, ctx.meter)).toBe(line)
   })
 
+  it('prints a group of one note with beat techniques as a group: in the braces they would be the note\'s', () => {
+    const line = '| :4 (hh){roll} (sn{ac}){x-acme-flam 2 roll} (bd) hh{roll}'
+    const { bar, issues } = read(line)
+    expect(issues).toEqual([])
+    expect(bar!.voices[0]).toEqual([
+      { dur: 960, notes: [{ atom: 'hh' }], effects: ['roll'] },
+      { dur: 960, notes: [{ atom: 'sn', effects: ['ac'] }], effects: ['x-acme-flam 2', 'roll'] },
+      { dur: 960, notes: [{ atom: 'bd' }] },
+      { dur: 960, notes: [{ atom: 'hh', effects: ['roll'] }] },
+    ])
+    const printed = printBar(bar!, { family: drums, track: undefined }, ctx.meter)
+    expect(printed).toBe('| :4 (hh){roll} (sn{ac}){x-acme-flam 2 roll} bd hh{roll}')
+    expect(read(printed).bar).toEqual(bar)
+  })
+
   it('does not take an attribute, a label or a comment for an atom', () => {
     expect(drums.startsNote('cue=up', 0)).toBe(false)
     expect(drums.startsNote('rh: C4', 0)).toBe(false)

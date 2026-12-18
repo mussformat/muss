@@ -1,0 +1,22 @@
+{
+  "works": [
+    "samples/a-guitar-levels.muss",
+    "samples/b-piano-hands.muss",
+    "samples/c-drums-seam.muss",
+    "samples/d-flute-seam.muss",
+    "samples/last-tram-home.muss",
+    "samples/ode-to-joy.muss",
+    "samples/rust-and-salt.muss",
+    "corpus/valid/durations-and-tuplets.muss",
+    "corpus/valid/dynamics-and-strength.muss",
+    "corpus/valid/effects.muss",
+    "corpus/valid/house-of-the-rising-sun-chart.muss",
+    "corpus/valid/keyboard-techniques.muss",
+    "corpus/valid/meter-and-tempo-changes.muss",
+    "corpus/valid/piano-ode-in-three-levels.muss",
+    "corpus/valid/repeats-and-voltas.muss",
+    "corpus/valid/rising-sun-tab-and-chords.muss",
+    "corpus/valid/seven-string-capo.muss",
+    "corpus/valid/two-voices.muss"
+  ]
+}

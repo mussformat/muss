@@ -1,0 +1,15 @@
+{
+  "arrangements": [
+    {
+      "id": "air",
+      "rev": "7032e3bf195aad63",
+      "hash": "sha256-51824bf666b09ac55eb2d04c29c824cb28434bf66ad075a4c8890e83712c269c"
+    },
+    {
+      "id": "beat",
+      "rev": "7032e3bf195aad63",
+      "hash": "sha256-69ccd8b64d1073579f98460f5321e3229fa4939100d84cab67d25753640fc6de"
+    }
+  ],
+  "hash": "sha256-d554ef7a6a586ad6dc6a944257f34698616dd3edb7cc97beb29544b80989faf3"
+}

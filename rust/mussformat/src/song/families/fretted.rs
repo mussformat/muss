@@ -403,6 +403,14 @@ impl SongFamily for Fretted {
         BEAT_KEYS.contains(&key)
     }
 
+    /// By string, from the bass (`string` 0) up.
+    fn order_notes(&self, notes: &mut [WorkNote]) {
+        notes.sort_by_key(|n| match n {
+            WorkNote::Tab(t) => t.string,
+            _ => 0,
+        });
+    }
+
     fn beat(
         &self,
         mut notes: Vec<WorkNote>,
@@ -415,7 +423,7 @@ impl SongFamily for Fretted {
             WorkNote::Tab(t) => t.string,
             _ => 0,
         };
-        notes.sort_by_key(string);
+        self.order_notes(&mut notes);
         for k in 1..notes.len() {
             if string(&notes[k]) == string(&notes[k - 1]) {
                 return Err(io.fail(
