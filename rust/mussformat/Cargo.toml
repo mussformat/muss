@@ -25,7 +25,7 @@ midi = []
 ## `serde` for the model and spans.
 serde = ["dep:serde"]
 ## The `muss` command line tool.
-cli = ["std", "nfc", "algebra"]
+cli = ["std", "nfc", "algebra", "midi"]
 
 [dependencies]
 unicode-normalization = { version = "0.1", default-features = false, optional = true }

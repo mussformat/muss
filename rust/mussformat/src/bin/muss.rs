@@ -1,9 +1,12 @@
-//! The `muss` command line tool: check a work, print its canonical text, give its hashes.
+//! The `muss` command line tool: check a work, print its canonical text, give its hashes, export an
+//! arrangement to MIDI, read a MIDI file.
 //!
 //! ```text
 //! muss check [--json] FILE...
 //! muss fmt [--json] [--write | --check] FILE...
 //! muss hash [--json] FILE
+//! muss midi [--arrangement ID]... (-o OUT | --json) FILE
+//! muss smf [--json] FILE
 //! ```
 //!
 //! `-` reads the standard input. A file that cannot be read, or is not UTF-8, is reported on the
@@ -16,8 +19,9 @@ use std::io::{Read, Write};
 use std::process::ExitCode;
 
 use mussformat::{
-    ArgValue, CORE_FAMILIES, ParsedWork, SongIssue, WorkParseOptions, WorkPrintOptions,
-    arrangement, parse_work, print_work, skeleton_rev, work_hashes,
+    ArgValue, CORE_FAMILIES, MidiExportOptions, ParsedWork, SongDoc, SongIssue, WorkParseOptions,
+    WorkPrintOptions, arrangement, parse_work, print_work, read_smf, skeleton_rev, smf_json,
+    songs_to_smf, work_hashes, write_smf,
 };
 
 const HELP: &str = "\
@@ -28,6 +32,9 @@ Usage:
   muss fmt [--json] [--write | --check] FILE...
                                          print the canonical text of each work
   muss hash [--json] FILE                give the arrangement revs and hashes and the file hash
+  muss midi [--arrangement ID]... (-o OUT | --json) FILE
+                                         export an arrangement to a Standard MIDI File
+  muss smf [--json] FILE                 read a Standard MIDI File
   muss --help | --version
 
 FILE `-` is the standard input. A file must be UTF-8: one that is not, or that cannot be read
@@ -41,6 +48,15 @@ fmt     Prints the canonical text to the standard output. --write rewrites each 
         any. A work with errors is not printed: its issues go to the standard error, exit 1.
 hash    One line per arrangement, `ID REV HASH`, then `file HASH`; --json prints the facts as
         the corpus `*.facts.json` writes them.
+
+midi    Plays the arrangement (default: the first one of the work) into a format 1 file:
+        a conductor track and the notes, repeats unrolled (`spec/muss.md`, section
+        \"MIDI (outside the format)\"). --arrangement again adds an arrangement that sounds with it, each on
+        its own track and channel. -o OUT writes the file (`-` the standard output);
+        --json prints the exported model instead. A work with errors is not exported: its
+        issues go to the standard error, exit 1.
+smf     Reads a MIDI file: a summary, or with --json the model (format, division, tracks of
+        events at absolute ticks). A file it refuses gives `FILE: CODE at byte N`, exit 1.
 
 --json  Machine output (one JSON document on the standard output).
 
@@ -126,7 +142,9 @@ fn run(args: &[String]) -> Result<u8, Fail> {
             );
             Ok(0)
         }
-        "check" | "fmt" | "hash" if options_part.iter().any(|a| a == "--help" || a == "-h") => {
+        "check" | "fmt" | "hash" | "midi" | "smf"
+            if options_part.iter().any(|a| a == "--help" || a == "-h") =>
+        {
             print!("{HELP}");
             Ok(0)
         }
@@ -148,13 +166,66 @@ fn run(args: &[String]) -> Result<u8, Fail> {
             }
             hash(&o)
         }
+        "midi" => midi(&midi_options(rest)?),
+        "smf" => {
+            let o = options(rest, &["--json"])?;
+            if o.files.len() != 1 {
+                return Err(Fail("smf takes one file".into()));
+            }
+            smf(&o)
+        }
         other => Err(Fail(format!("unknown command {other} (see muss --help)"))),
     }
 }
 
-/// The text of a file, or of the standard input for `-`. A text that is not UTF-8 is refused, never
-/// decoded lossily: the error names the first byte (from 0) that is not.
-fn read(file: &str) -> Result<String, String> {
+/// `out`: the file to write, `None` with --json.
+struct MidiOptions {
+    out: Option<String>,
+    arrangements: Vec<String>,
+    file: String,
+}
+
+/// The options of `muss midi`: `-o OUT` and `--arrangement ID` take a value.
+fn midi_options(args: &[String]) -> Result<MidiOptions, Fail> {
+    let mut json = false;
+    let mut out = None;
+    let mut arrangements = Vec::new();
+    let mut files = Vec::new();
+    let mut rest = false;
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if rest || a == "-" || !a.starts_with('-') {
+            files.push(a.clone());
+            continue;
+        }
+        let mut value = |name: &str| {
+            it.next()
+                .cloned()
+                .ok_or_else(|| Fail(format!("{name} needs a value (see muss --help)")))
+        };
+        match a.as_str() {
+            "--" => rest = true,
+            "--json" => json = true,
+            "-o" | "--output" => out = Some(value(a)?),
+            "--arrangement" => arrangements.push(value(a)?),
+            _ => return Err(Fail(format!("unknown option {a} (see muss --help)"))),
+        }
+    }
+    let [file] = files.as_slice() else {
+        return Err(Fail("midi takes one file".into()));
+    };
+    if json == out.is_some() {
+        return Err(Fail("midi takes one of -o OUT and --json".into()));
+    }
+    Ok(MidiOptions {
+        out,
+        arrangements,
+        file: file.clone(),
+    })
+}
+
+/// The bytes of a file, or of the standard input for `-`.
+fn read_bytes(file: &str) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
     let done = if file == "-" {
         std::io::stdin().read_to_end(&mut bytes).map(|_| ())
@@ -162,7 +233,13 @@ fn read(file: &str) -> Result<String, String> {
         std::fs::File::open(file).and_then(|mut f| f.read_to_end(&mut bytes).map(|_| ()))
     };
     done.map_err(|e| e.to_string())?;
-    String::from_utf8(bytes)
+    Ok(bytes)
+}
+
+/// The text of a file, or of the standard input for `-`. A text that is not UTF-8 is refused, never
+/// decoded lossily: the error names the first byte (from 0) that is not.
+fn read(file: &str) -> Result<String, String> {
+    String::from_utf8(read_bytes(file)?)
         .map_err(|e| format!("not UTF-8 at byte {}", e.utf8_error().valid_up_to()))
 }
 
@@ -368,6 +445,88 @@ fn hash(o: &Options) -> Result<u8, Fail> {
             let _ = writeln!(text, "{id} {rev} {h}");
         }
         let _ = writeln!(text, "file {}", hashes.file);
+    }
+    out(&text)?;
+    Ok(0)
+}
+
+fn midi(o: &MidiOptions) -> Result<u8, Fail> {
+    let file = &o.file;
+    let source = read(file).map_err(|message| Fail(format!("{file}: {message}")))?;
+    let parsed = match parse(&source) {
+        Ok(p) => p,
+        Err(issues) => {
+            issue_report(file, &issues);
+            return Ok(1);
+        }
+    };
+    let work = &parsed.work;
+    let ids: Vec<&str> = if o.arrangements.is_empty() {
+        work.arrangements
+            .iter()
+            .map(|a| a.id.as_str())
+            .take(1)
+            .collect()
+    } else {
+        o.arrangements.iter().map(String::as_str).collect()
+    };
+    let songs = ids
+        .iter()
+        .map(|id| arrangement(work, id).ok_or_else(|| Fail(format!("{file}: no arrangement {id}"))))
+        .collect::<Result<Vec<SongDoc>, Fail>>()?;
+    let refs: Vec<&SongDoc> = songs.iter().collect();
+    let smf = songs_to_smf(&refs, &MidiExportOptions::default())
+        .map_err(|e| Fail(format!("{file}: {e}")))?;
+    match &o.out {
+        Some(out_file) if out_file != "-" => std::fs::write(out_file, write_smf(&smf))
+            .map_err(|e| Fail(format!("{out_file}: {e}")))?,
+        Some(_) => {
+            let mut stdout = std::io::stdout().lock();
+            stdout
+                .write_all(&write_smf(&smf))
+                .and_then(|()| stdout.flush())
+                .map_err(|e| Fail(format!("standard output: {e}")))?;
+        }
+        None => out(&smf_json(&smf))?,
+    }
+    Ok(0)
+}
+
+fn smf(o: &Options) -> Result<u8, Fail> {
+    let file = &o.files[0];
+    let bytes = read_bytes(file).map_err(|message| Fail(format!("{file}: {message}")))?;
+    let smf = match read_smf(&bytes) {
+        Ok(smf) => smf,
+        Err(e) => {
+            if o.json {
+                out(&format!(
+                    "{{\"file\":{},\"ok\":false,\"code\":{},\"offset\":{}}}\n",
+                    json_str(file),
+                    json_str(e.code.as_str()),
+                    e.offset
+                ))?;
+            }
+            eprintln!("muss: {file}: {e}");
+            return Ok(1);
+        }
+    };
+    if o.json {
+        return out(&smf_json(&smf)).map(|()| 0);
+    }
+    let mut text = format!(
+        "format {}, {} ticks per quarter, {} tracks\n",
+        smf.format,
+        smf.division,
+        smf.tracks.len()
+    );
+    for (i, t) in smf.tracks.iter().enumerate() {
+        let notes = t.events.iter().filter(|e| e.kind.is_note_on()).count();
+        let _ = writeln!(
+            text,
+            "track {i}: {} events, {notes} notes, ends at tick {}",
+            t.events.len(),
+            t.end
+        );
     }
     out(&text)?;
     Ok(0)
