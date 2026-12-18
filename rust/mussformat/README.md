@@ -48,7 +48,7 @@ use mussformat::{
 
 // A note of 2400 ticks from the second eighth of a 4/4 bar, tied on the beats: 8 ~ 4 ~ 4.
 assert_eq!(spell_ticks(2400, SpellGrid { at: 480, unit: 960 }), Some(vec![480, 960, 960]));
-// Tuplets come in whole groups (§5.6): two triplet eighths are not one.
+// Tuplets come in whole groups (§5.6): three triplet eighths make a group, two do not.
 assert!(check_tuplet_runs(&[320, 320, 320]).is_none());
 assert!(check_tuplet_runs(&[320, 320, 960]).is_some());
 // A MIDI key signature: three flats, major.
@@ -65,7 +65,8 @@ assert_eq!(bass.default_tuning().unwrap().pitches.len(), 4);
   `spelling_ticks`, `tuplet_time`, `TUPLETS` and `NOTE_VALUES` are public.
 - `key_from_signature(sharps, minor)`, `parse_key`, `parse_pitch`, `parse_meter` and their printers.
 - `bar_attributes(before, ctx)` is the inverse of `bar_contexts`: the fewest attributes a bar writes so
-  that, read after `before` (the bar before it, or `section_start(doc, section)`), it means `ctx`.
+  that, read after `before` (the bar before it, or `section_start(doc, section)`), it means `ctx`;
+  `BarAttributes::apply` writes them on a bar, clearing the context attributes they leave out.
 - `atom_music(doc, timeline)`: every atom of a song of any family, opaque ones (drums) included, with its
   onset and duration in ticks, voice, techniques and the sounding pitch where the family gives one.
 - `instrument(id)`, `instruments()`: the non-normative registry `spec/instruments.json` (strings, frets

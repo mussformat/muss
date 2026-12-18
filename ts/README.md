@@ -41,7 +41,8 @@ instrument('bass-4-std')?.tunings?.[0] // the standard tuning, E1 A1 D2 G2
   `TUPLETS`, `NOTE_VALUES` are public.
 - `keyFromSignature(sharps, minor)`, `parseKey`, `parsePitch`, `parseMeter` and their printers.
 - `barAttributes(before, ctx)` is the inverse of `barContexts`: the fewest attributes a bar writes so
-  that, read after `before` (the bar before it, or `sectionStart(doc, section)`), it means `ctx`.
+  that, read after `before` (the bar before it, or `sectionStart(doc, section)`), it means `ctx`;
+  `applyBarAttributes(bar, attrs)` writes them, clearing the context attributes they leave out.
 - `atomMusic(doc)`: every atom of a song of any family, opaque ones (drums) included, in ticks.
 - `instrument(id)`, `instruments()`, `tuningOf`, `midiRange`: the non-normative instrument registry.
   Readers do not use it; `keyboardRange` is the one range the reader checks.
