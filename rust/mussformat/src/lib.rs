@@ -162,7 +162,7 @@ pub use song::project::{arrangement, chain_of, embed, skeleton_rev};
 
 pub use song::read::{DEFAULT_FAMILIES, FamilyRegistry, WorkSource};
 
-pub use song::family::{NoteStrength, OpaqueFamily, SongFamily};
+pub use song::family::{NoteStrength, OpaqueFamily, SongFamily, sort_beat_notes};
 
 pub use song::families::core::CORE_FAMILIES;
 

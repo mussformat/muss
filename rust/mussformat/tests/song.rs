@@ -1512,3 +1512,44 @@ fn prints_chart_slots_at_the_coarsest_grid_and_beats() {
         "{printed}"
     );
 }
+
+/// The notes of every beat of a work's first arrangement.
+fn beats_of(text: &str) -> Vec<Vec<WorkNote>> {
+    let parsed = parse_work(text, &WorkParseOptions::with_families(CORE_FAMILIES)).unwrap();
+    let song = arrangement(&parsed.work, &parsed.work.arrangements[0].id).unwrap();
+    song.sections
+        .iter()
+        .flat_map(|s| &s.bars)
+        .flat_map(|b| &b.voices)
+        .flatten()
+        .map(|beat| beat.notes.clone())
+        .collect()
+}
+
+#[test]
+fn sort_beat_notes_gives_the_order_the_reader_gives() {
+    let guitar = "muss 1\n\nmeta\n  id: t\n  title: T\n  composer: Example\n  license: CC0-1.0\n  source: own\n  tempo: 100\n  meter: 4/4\n\ntrack guitar\n  family: fretted\n  instrument: guitar-6-std\n  tuning: E2 A2 D3 G3 B3 E4\n\narrangement tab\n  track: guitar\nsection a\n| :2 (0.1 2.3 3.6) (1.2 0.5)\nform a\n";
+    let piano = "muss 1\n\nmeta\n  id: t\n  title: T\n  composer: Example\n  license: CC0-1.0\n  source: own\n  tempo: 100\n  meter: 4/4\n\ntrack piano\n  family: keyboard\n  instrument: piano-88\n  voices: rh\n\narrangement keys\n  track: piano\nsection a\n| rh: :2 (G4 C4 E4) (B#3 D4)\nform a\n";
+    for (text, family) in [(guitar, "fretted"), (piano, "keyboard")] {
+        for read in beats_of(text) {
+            let mut built = read.clone();
+            built.reverse();
+            mussformat::sort_beat_notes(CORE_FAMILIES, family, &mut built);
+            assert_eq!(built, read, "{family}");
+        }
+    }
+    let tab = |n: &WorkNote| match n {
+        WorkNote::Tab(t) => t.string,
+        _ => 99,
+    };
+    assert_eq!(
+        beats_of(guitar)[0].iter().map(tab).collect::<Vec<_>>(),
+        [0, 3, 5]
+    );
+    // A family without a module keeps the order as written.
+    let mut notes = beats_of(guitar).remove(0);
+    notes.reverse();
+    let before = notes.clone();
+    mussformat::sort_beat_notes(CORE_FAMILIES, "percussion", &mut notes);
+    assert_eq!(notes, before);
+}

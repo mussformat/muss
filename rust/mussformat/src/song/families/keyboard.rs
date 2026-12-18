@@ -227,6 +227,11 @@ impl SongFamily for Keyboard {
         key == "roll"
     }
 
+    /// By sounding pitch, low to high (`B#3` and `C4` sound alike and keep their written order).
+    fn order_notes(&self, notes: &mut [WorkNote]) {
+        notes.sort_by_key(pitch_of);
+    }
+
     fn beat(
         &self,
         mut notes: Vec<WorkNote>,
@@ -235,8 +240,8 @@ impl SongFamily for Keyboard {
         _track: &SongTrack,
         io: &mut FamilyIssues<'_>,
     ) -> Result<BeatBody, LineFail> {
-        // Canonical order: low to high; a pitch sounding twice is one key struck twice.
-        notes.sort_by_key(pitch_of);
+        // A pitch sounding twice is one key struck twice.
+        self.order_notes(&mut notes);
         for k in 1..notes.len() {
             if pitch_of(&notes[k]) == pitch_of(&notes[k - 1]) {
                 let pitch = match &notes[k] {
