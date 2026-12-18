@@ -1266,7 +1266,10 @@ unknown attributes sorted (a bare flag without `=`), separated by one SPACE.
 - `keyboard`, on a note: `t`, `f N`, `st`, `g`, `acc`, `vel N`, then unknown techniques as written; then
   the beat technique `roll`.
 - opaque families: as written.
-- A single-note beat prints its beat techniques in the note's braces; a group prints them after `)`.
+- A single-note beat prints its beat techniques in the note's braces; a group prints them after `)`. In
+  an opaque family, whose reader cannot tell a note's techniques from the beat's, a single-note beat with
+  beat techniques prints as a group of one: `(hi){x-acme-swell}` (in the braces of `hi` they would read
+  back as the note's).
 
 **Lyric lines**: under their bar, in the order of the declared layers, within a layer the line without a
 stanza first, then by stanza; the default layer is written without its id: `"`, `"2`, `"fr`, `"fr.1`;

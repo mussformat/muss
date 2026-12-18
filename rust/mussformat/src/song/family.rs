@@ -314,15 +314,21 @@ impl SongFamily for OpaqueFamily {
         })
     }
 
-    /// The atom and its techniques. As in the reference, the beat techniques of a single-note
-    /// group (`(sn){roll}`) are not printed.
+    /// The atom and its techniques. An opaque reader cannot tell a note's techniques from the
+    /// beat's, so a single note with beat techniques prints as a group of one, `(sn){roll}`: in the
+    /// note's braces they would read back as the note's.
     fn print_note(&self, note: &WorkNote, track: &SongTrack, beat_effects: &[String]) -> String {
         match note {
             WorkNote::Opaque(n) => {
-                if n.effects.is_empty() {
+                let atom = if n.effects.is_empty() {
                     n.atom.clone()
                 } else {
                     alloc::format!("{}{{{}}}", n.atom, n.effects.join(" "))
+                };
+                if beat_effects.is_empty() {
+                    atom
+                } else {
+                    alloc::format!("({atom}){{{}}}", beat_effects.join(" "))
                 }
             }
             other => print_foreign(other, track, beat_effects),
