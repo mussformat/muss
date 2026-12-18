@@ -47,7 +47,7 @@ pub use theory::interval::{
     respell, same_interval, transpose_pitch, transpose_pitch_class,
 };
 
-pub use theory::key::{Key, Mode, interval_in_key, key_signature, same_key};
+pub use theory::key::{Key, Mode, interval_in_key, key_signature, same_key, spell_midi};
 
 pub use theory::chord_types::{
     CHORD_TYPES, ChordTypeId, ChordTypeRow, Level, UnknownChordType, chord_type, is_chord_type_id,

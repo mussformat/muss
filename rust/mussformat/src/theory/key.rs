@@ -1,7 +1,7 @@
 //! Keys: naming, signatures and the spelling of a transposition.
 
 use super::interval::{Interval, between};
-use super::pitch::{Alter, Pitch, PitchClass, STEPS, Step, chroma, midi};
+use super::pitch::{Alter, Pitch, PitchClass, STEPS, Step, chroma, midi, sharp_spelling};
 
 /// The mode of a key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -57,6 +57,80 @@ pub const fn key_signature(key: Key) -> i64 {
         Mode::Major => fifths,
         Mode::Minor => fifths - 3,
     }
+}
+
+/// The steps a signature alters, in order: sharps `F C G D A E B`, flats the other way.
+const SHARP_ORDER: [Step; 7] = [
+    Step::F,
+    Step::C,
+    Step::G,
+    Step::D,
+    Step::A,
+    Step::E,
+    Step::B,
+];
+
+/// The spelling of chroma `c` (0…11) by the key's scale: its seven steps with the signature's
+/// accidentals (beyond seven, a step takes a second one), and in a minor key the raised seventh,
+/// the leading tone. `None` when `c` is outside them.
+fn in_key(c: i64, key: Key) -> Option<PitchClass> {
+    let sig = key_signature(key);
+    let of = |step: Step, alter: i64| {
+        let alter = Alter::from_value(alter)?;
+        let pc = PitchClass::new(step, alter);
+        (i64::from(chroma(pc)) == c).then_some(pc)
+    };
+    let found = STEPS.iter().find_map(|&step| {
+        let place = SHARP_ORDER.iter().position(|s| *s == step).unwrap_or(0) as i64;
+        let alter = if sig >= 0 {
+            // Sharps reach the step at its place in F C G D A E B, then 7 places later again.
+            (sig - place + 6).div_euclid(7)
+        } else {
+            -((-sig - (6 - place) + 6).div_euclid(7))
+        };
+        of(step, alter)
+    });
+    found.or_else(|| {
+        let leading = (i64::from(chroma(key.tonic)) + 11).rem_euclid(12);
+        if key.mode != Mode::Minor || c != leading {
+            return None;
+        }
+        let step = Step::at(key.tonic.step.index() as i64 + 6);
+        let alter = (c - step.natural_semitones() + 6).rem_euclid(12) - 6;
+        of(step, alter)
+    })
+}
+
+/// Chroma `c` with flats: a natural, else the step above lowered.
+fn flat_spelling(c: i64) -> PitchClass {
+    let sharp = sharp_spelling(c);
+    if sharp.alter == Alter::Natural {
+        return sharp;
+    }
+    PitchClass::new(Step::at(sharp.step.index() as i64 + 1), Alter::Flat)
+}
+
+/// MIDI note `number` (60 is `C4`) as a spelled pitch, `midi(spell_midi(n, key)) == n`.
+///
+/// In a key: a note of the key's scale is spelled as the scale spells it (`F#` in D major, `Bb` in F
+/// major, `Cb` in G♭ major, `E#` in C♯ major), in a minor key the leading tone as the raised seventh
+/// (`G#` in A minor, `C#` in D minor); any other note with sharps in a key of sharps or none (C major,
+/// A minor), with flats in a key of flats (`Db` in E♭ major). Without a key: sharps (`C#`, `D#`, `F#`,
+/// `G#`, `A#`). The octave follows the written step: 71 in G♭ major is `Cb5`, 60 is never `B#3` here
+/// unless the key spells it so (C♯ major).
+pub fn spell_midi(number: i32, key: Option<&Key>) -> Pitch {
+    let n = i64::from(number);
+    let c = n.rem_euclid(12);
+    let class = key
+        .and_then(|k| in_key(c, *k))
+        .unwrap_or_else(|| match key {
+            Some(k) if key_signature(*k) < 0 => flat_spelling(c),
+            _ => sharp_spelling(c),
+        });
+    let octave =
+        (n - class.step.natural_semitones() - i64::from(class.alter.value())).div_euclid(12) - 1;
+    // |n| < 2^31, so the octave fits.
+    Pitch::new(class.step, class.alter, octave as i32)
 }
 
 /// The interval to transpose a piece in `key` by `semitones`.
@@ -175,7 +249,62 @@ mod tests {
         prop_oneof![Just(Mode::Major), Just(Mode::Minor)]
     }
 
+    fn spelled(n: i32, k: Option<Key>) -> alloc::string::String {
+        let p = spell_midi(n, k.as_ref());
+        let alter = match p.alter.value() {
+            -2 => "bb",
+            -1 => "b",
+            1 => "#",
+            2 => "##",
+            _ => "",
+        };
+        alloc::format!("{}{alter}{}", p.step.as_str(), p.octave)
+    }
+
+    #[test]
+    fn midi_numbers_spelled_in_a_key() {
+        assert_eq!(spelled(60, None), "C4");
+        assert_eq!(spelled(61, None), "C#4");
+        assert_eq!(spelled(0, None), "C-1");
+        assert_eq!(spelled(-1, None), "B-2");
+        let some = |step, alter, mode| Some(key(step, alter, mode));
+        assert_eq!(spelled(66, some(D, 0, Mode::Major)), "F#4");
+        assert_eq!(spelled(70, some(F, 0, Mode::Major)), "Bb4");
+        assert_eq!(spelled(61, some(E, -1, Mode::Major)), "Db4");
+        assert_eq!(spelled(61, some(C, 0, Mode::Major)), "C#4");
+        assert_eq!(spelled(68, some(A, 0, Mode::Minor)), "G#4");
+        assert_eq!(spelled(61, some(D, 0, Mode::Minor)), "C#4");
+        assert_eq!(spelled(70, some(D, 0, Mode::Minor)), "Bb4");
+        assert_eq!(spelled(71, some(G, -1, Mode::Major)), "Cb5");
+        assert_eq!(spelled(60, some(C, 1, Mode::Major)), "B#3");
+        assert_eq!(spelled(65, some(C, 1, Mode::Major)), "E#4");
+        // G# minor: the leading tone is F double sharp.
+        assert_eq!(spelled(67, some(G, 1, Mode::Minor)), "F##4");
+        // A key beyond seven sharps: the step takes a second one.
+        assert_eq!(spelled(67, some(G, 1, Mode::Major)), "F##4");
+        assert_eq!(spelled(62, some(A, -1, Mode::Minor)), "D4");
+        assert_eq!(spelled(64, some(F, 0, Mode::Minor)), "E4");
+        assert_eq!(spelled(64, some(F, -1, Mode::Minor)), "Fb4");
+    }
+
     proptest! {
+        #[test]
+        fn spelling_a_midi_number_keeps_it(
+            n in -200i32..=327,
+            step in prop::sample::select(STEPS.to_vec()),
+            alter in -2i8..=2,
+            minor in any::<bool>(),
+            keyed in any::<bool>(),
+        ) {
+            let k = keyed.then(|| key(step, alter, if minor { Mode::Minor } else { Mode::Major }));
+            let p = spell_midi(n, k.as_ref());
+            prop_assert_eq!(midi(p), i64::from(n));
+            prop_assert!(p.alter.value().abs() <= 2);
+            if k.is_none() {
+                prop_assert!(p.alter == Alter::Natural || p.alter == Alter::Sharp);
+            }
+        }
+
         #[test]
         fn the_target_key_never_has_more_than_7_accidentals(
             alter in -1i8..=1,
