@@ -83,7 +83,8 @@ fn split_print(text: &str) -> (String, Vec<String>) {
 /// Every atom of `doc` in ticks (`timeline`: its timeline, when the caller has it), for any family:
 /// the played bars in play order (repeats and voltas unrolled), in each the voices as written, their
 /// beats, the notes of each beat. Rests are left out; a tied note is kept with `tie`. A chart has
-/// no atoms. Fails only when `doc` has no timeline. `to_music` and `keyboard_music` stay the music
+/// no atoms. Fails only when `doc` has no timeline; a played bar of `timeline` that `doc` does not
+/// have (a timeline of another song) is left out. `to_music` and `keyboard_music` stay the music
 /// of their families; this is the common view.
 pub fn atom_music(
     doc: &SongDoc,

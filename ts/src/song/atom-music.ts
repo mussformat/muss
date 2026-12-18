@@ -53,7 +53,8 @@ export function splitPrint(text: string): [atom: string, effects: string[]] {
 /**
  * Every atom of `doc` in ticks, for any family: the played bars in play order (repeats and voltas
  * unrolled), in each the voices as written, their beats, the notes of each beat. Rests are left
- * out; a tied note is kept with `tie`. A chart has no atoms. Throws only when `doc` has no timeline.
+ * out; a tied note is kept with `tie`. A chart has no atoms. Throws only when `doc` has no timeline;
+ * a played bar of `t` that `doc` does not have (a timeline of another song) is left out.
  * `toMusic` and `keyboardMusic` stay the music of their families; this is the common view.
  */
 export function atomMusic(doc: SongDoc<unknown>, t: SongTimeline = songTimeline(doc)): AtomNote[] {
@@ -64,7 +65,9 @@ export function atomMusic(doc: SongDoc<unknown>, t: SongTimeline = songTimeline(
   const facts = family.facts(doc.track)
   const out: AtomNote[] = []
   for (const b of t.bars) {
-    const bar = doc.sections[b.section]!.bars[b.bar]!
+    // A timeline of another song: a played bar this one does not have is left out.
+    const bar = doc.sections[b.section]?.bars[b.bar]
+    if (bar === undefined) continue
     bar.voices.forEach((voice, vi) => {
       let onset = b.start
       voice.forEach((beat, ki) => {
