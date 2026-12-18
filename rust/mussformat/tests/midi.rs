@@ -175,6 +175,7 @@ fn invalid_files_are_refused_as_the_corpus_says() {
         MidiErrorCode::SmpteDivision,
         MidiErrorCode::BadDivision,
         MidiErrorCode::TrackCount,
+        MidiErrorCode::TooManyTracks,
         MidiErrorCode::Truncated,
         MidiErrorCode::BadVlq,
         MidiErrorCode::NoRunningStatus,

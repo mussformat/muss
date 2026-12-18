@@ -54,5 +54,6 @@ printer of `muss smf --json`).
 ## `invalid/` — files the reader refuses
 
 `NAME.mid` is refused; `NAME.expected` is the code and the byte offset (from 0) of the first problem,
-`CODE OFFSET`. Every code a file can show has a case; `too-large` and `too-many-events` need files
-beyond the limits and are tested with smaller limits instead.
+`CODE OFFSET`. Every code a file can show has a case (`too-many-tracks`: a header counting 1025
+tracks, beyond the reader's 1024); `too-large` and `too-many-events` need files beyond the limits and
+are tested with smaller limits instead.
