@@ -69,11 +69,14 @@ versioned separately.
 | [`spec/muss.md`](spec/muss.md) | the specification |
 | [`spec/muss.ebnf`](spec/muss.ebnf) | the grammar |
 | [`spec/codes.json`](spec/codes.json) | every error and warning code a reader reports |
+| [`spec/instruments.json`](spec/instruments.json) | the instrument registry, non-normative (readers do not resolve instrument ids): ids, strings, frets, tunings, ranges ([schema](spec/instruments.schema.json)) |
+| [`spec/gm-drums.json`](spec/gm-drums.json) | the General MIDI drum map, non-normative: keys 35–81 and their names |
 | [`corpus/`](corpus/README.md) | the conformance corpus: a reader in any language passes it |
 | [`samples/`](samples/) | sample works |
 | [`ts/`](ts/README.md) | the reference reader in TypeScript — npm [`mussformat`](https://www.npmjs.com/package/mussformat) |
 | [`rust/`](rust/mussformat/README.md) | the reader in Rust — crate `mussformat`, MIDI export and reading, and the `muss` command line tool |
 | [`tools/diff/`](tools/diff/README.md) | the differential harness: TypeScript and Rust on the same inputs |
+| [`tools/registry/`](tools/registry/gen.mjs) | writes the registries of `spec/` into the readers' tables |
 
 Readers in Python and Go are planned, in `python/` and `go/`; each passes the same corpus.
 
