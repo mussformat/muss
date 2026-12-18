@@ -47,5 +47,9 @@ required-features = ["serde", "algebra"]
 name = "cli"
 required-features = ["cli"]
 
+[[test]]
+name = "midi"
+required-features = ["midi"]
+
 [lints]
 workspace = true

@@ -1,0 +1,25 @@
+{
+  "format": 0,
+  "division": 960,
+  "tracks": [
+    {
+      "events": [
+        {"tick": 0, "type": "text", "meta": 3, "text": "Tune"},
+        {"tick": 0, "type": "text", "meta": 2, "text": "Public domain"},
+        {"tick": 0, "type": "time-signature", "numerator": 6, "denominatorPower": 3, "clocksPerClick": 36, "thirtySecondsPerQuarter": 8},
+        {"tick": 0, "type": "key-signature", "sharps": -2, "minor": true},
+        {"tick": 0, "type": "tempo", "microsPerQuarter": 600000},
+        {"tick": 0, "type": "program-change", "channel": 2, "program": 0},
+        {"tick": 0, "type": "control-change", "channel": 2, "controller": 7, "value": 100},
+        {"tick": 0, "type": "text", "meta": 6, "text": "Verse"},
+        {"tick": 0, "type": "note-on", "channel": 2, "key": 67, "velocity": 96},
+        {"tick": 0, "type": "text", "meta": 5, "text": "Hel-"},
+        {"tick": 0, "type": "key-pressure", "channel": 2, "key": 67, "pressure": 30},
+        {"tick": 0, "type": "channel-pressure", "channel": 2, "pressure": 20},
+        {"tick": 0, "type": "pitch-bend", "channel": 2, "value": 9216},
+        {"tick": 960, "type": "note-off", "channel": 2, "key": 67, "velocity": 0}
+      ],
+      "end": 1920
+    }
+  ]
+}
