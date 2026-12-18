@@ -117,7 +117,7 @@ fn api() -> Vec<Value> {
     .collect();
     out.push(json!(["spell ticks edges", edges]));
     let mut spell: Vec<Value> = Vec::new();
-    for value in 0..=70 {
+    for value in (0..=70).chain([128, 256, 3840]) {
         for dots in 0..=3 {
             for tuplet in [None, Some(0), Some(1), Some(2), Some(3), Some(4)]
                 .into_iter()
@@ -238,6 +238,10 @@ fn probe(text: &str) -> Vec<Value> {
         arrangement(&work, q.arrangement.as_deref().or(first.as_deref())?)
     };
 
+    let lead_timeline = first
+        .as_deref()
+        .and_then(|id| arrangement(&work, id))
+        .and_then(|d| song_timeline(&d).ok());
     for a in &work.arrangements {
         let Some(doc) = arrangement(&work, &a.id) else {
             out.push(json!(["arrangement", a.id, "none"]));
@@ -265,6 +269,28 @@ fn probe(text: &str) -> Vec<Value> {
             "atoms",
             a.id,
             atom_music(&doc, Some(&t)).map_or(Value::from(THROW), |x| val(&x))
+        ]));
+        // With the timeline of the first arrangement: the bars this one does not have are left out.
+        if let Some(lt) = &lead_timeline {
+            out.push(json!([
+                "stale atoms",
+                a.id,
+                atom_music(&doc, Some(lt)).map_or(Value::from(THROW), |x| val(&x))
+            ]));
+        }
+        // The song cut short read with its own timeline: the played bars it lost are left out.
+        let mut cut = doc.clone();
+        if cut.sections.len() > 1 {
+            cut.sections.pop();
+        } else {
+            for s in &mut cut.sections {
+                s.bars.truncate(1);
+            }
+        }
+        out.push(json!([
+            "cut atoms",
+            a.id,
+            atom_music(&cut, Some(&t)).map_or(Value::from(THROW), |x| val(&x))
         ]));
         let attrs: Vec<Value> = doc
             .sections

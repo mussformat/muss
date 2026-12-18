@@ -97,7 +97,7 @@ function api() {
     ].map(([len, at, unit]) => nullish(m.spellTicks(len, { at, unit }))),
   ])
   const spell = []
-  for (let value = 0; value <= 70; value++)
+  for (const value of [...Array.from({ length: 71 }, (_, v) => v), 128, 256, 3840])
     for (let dots = 0; dots <= 3; dots++)
       for (const tuplet of [undefined, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
         spell.push(
@@ -170,6 +170,8 @@ function probe(text) {
     return id === undefined ? undefined : m.arrangement(work, id)
   }
 
+  const leadDoc = first === undefined ? undefined : m.arrangement(work, first)
+  const leadTimeline = leadDoc ? attempt(() => m.songTimeline(leadDoc)) : THROW
   for (const a of work.arrangements) {
     const doc = m.arrangement(work, a.id)
     if (!doc) {
@@ -187,6 +189,14 @@ function probe(text) {
     const music = (d, t) => attempt(() => (keys ? m.keyboardMusic(d, t) : m.toMusic(d, t)))
     if (known) out.push(['music', a.id, music(doc, t)])
     out.push(['atoms', a.id, attempt(() => m.atomMusic(doc, t))])
+    // With the timeline of the first arrangement: the bars this one does not have are left out.
+    if (leadTimeline !== THROW) out.push(['stale atoms', a.id, attempt(() => m.atomMusic(doc, leadTimeline))])
+    // The song cut short read with its own timeline: the played bars it lost are left out.
+    const cut =
+      doc.sections.length > 1
+        ? { ...doc, sections: doc.sections.slice(0, -1) }
+        : { ...doc, sections: doc.sections.map((s) => ({ ...s, bars: s.bars.slice(0, 1) })) }
+    out.push(['cut atoms', a.id, attempt(() => m.atomMusic(cut, t))])
     out.push(['bar attributes', a.id, doc.sections.map((s) => barAttributes(doc, s))])
     if (doc.notation === 'chart') out.push(['chart bars', m.chartBars(t)])
     const ref = { song: work.id, arrangement: a.id, rev: m.skeletonRev(doc) }

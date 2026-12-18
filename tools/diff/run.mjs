@@ -78,6 +78,8 @@ const clip = (x) => {
 }
 
 let files = 0
+/** Whether the `@api` entry was compared (it is not a file). */
+let apiCompared = false
 const differing = []
 
 /**
@@ -96,7 +98,8 @@ async function compare(paths, label) {
     side(rustBin, paths),
   ])
   for (const p of paths) {
-    files++
+    if (p === API) apiCompared = true
+    else files++
     const a = ts.get(p)
     const b = rust.get(p)
     if (a !== undefined && b !== undefined && isDeepStrictEqual(a, b)) continue
@@ -169,7 +172,11 @@ try {
 }
 
 const seconds = ((Date.now() - started) / 1000).toFixed(1)
-console.log(`${files} files compared in ${seconds} s, ${differing.length} differ`)
+const apiDiffers = differing.some(({ name }) => name === 'api')
+console.log(
+  `${files} files compared in ${seconds} s, ${differing.length - (apiDiffers ? 1 : 0)} differ; ` +
+    `the API probes (@api) ${apiCompared ? (apiDiffers ? 'differ' : 'agree') : 'were not compared'}`,
+)
 if (differing.length > 0) {
   // What part they first differ in: the first word of the entry.
   const kinds = new Map()
