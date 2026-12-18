@@ -59,6 +59,23 @@ pub const fn key_signature(key: Key) -> i64 {
     }
 }
 
+/// The key of a MIDI key signature (the inverse of [`key_signature`]): `sharps` −7…7 (negative —
+/// flats) and the mode. `key_from_signature(-3, false)` is E♭ major, `(3, true)` F♯ minor; `None`
+/// outside −7…7.
+pub fn key_from_signature(sharps: i8, minor: bool) -> Option<Key> {
+    if !(-7..=7).contains(&sharps) {
+        return None;
+    }
+    // The tonic's place on the circle of fifths, counted from F: F C G D A E B, then sharps.
+    let place = i64::from(sharps) + if minor { 3 } else { 0 } + 1;
+    let tonic = PitchClass::new(
+        SHARP_ORDER[place.rem_euclid(7) as usize],
+        Alter::from_value(place.div_euclid(7))?,
+    );
+    let mode = if minor { Mode::Minor } else { Mode::Major };
+    Some(Key { tonic, mode })
+}
+
 /// The steps a signature alters, in order: sharps `F C G D A E B`, flats the other way.
 const SHARP_ORDER: [Step; 7] = [
     Step::F,
