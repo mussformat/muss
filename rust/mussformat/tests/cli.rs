@@ -439,6 +439,10 @@ fn midi_refuses_a_work_with_errors_and_bad_usage() {
         &["midi", "--json", w, w][..],
         &["midi", "--json", "--frob", w][..],
         &["midi", "--json", w, "--arrangement"][..],
+        &["midi", "-o", "--json", w][..],
+        &["midi", "--output", "--arrangement", "melody", w][..],
+        &["midi", "--json", "--arrangement", "--frob", w][..],
+        &["midi", "--json", "--arrangement", "-", w][..],
         &["midi", "--json", "--arrangement", "nope", w][..],
         &["midi", "--json", "/no/such/file.muss"][..],
         &["midi", "-o", "/no/such/dir/x.mid", w][..],
@@ -450,6 +454,8 @@ fn midi_refuses_a_work_with_errors_and_bad_usage() {
         assert_eq!(o.status.code(), Some(2), "{args:?}");
         assert!(stderr(&o).starts_with("muss: "), "{args:?}");
     }
+    let o = muss(&["midi", "-o", "--json", w]);
+    assert_eq!(stderr(&o), "muss: -o needs a value (see muss --help)\n");
     let o = muss(&["midi", "--json", "--arrangement", "nope", w]);
     assert_eq!(stderr(&o), format!("muss: {w}: no arrangement nope\n"));
     let o = muss(&["midi", "--help"]);

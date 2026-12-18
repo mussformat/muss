@@ -198,8 +198,11 @@ fn midi_options(args: &[String]) -> Result<MidiOptions, Fail> {
             files.push(a.clone());
             continue;
         }
+        // A value is not an option: `-o --json` is a usage error, not a file named `--json`; `-o -`
+        // is the standard output.
         let mut value = |name: &str| {
             it.next()
+                .filter(|v| (*v == "-" && name != "--arrangement") || !v.starts_with('-'))
                 .cloned()
                 .ok_or_else(|| Fail(format!("{name} needs a value (see muss --help)")))
         };
