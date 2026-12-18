@@ -1,6 +1,6 @@
 {
   "name": "mussformat",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The muss music format: read, check and print a work, its hashes, the song algebra and the notes in ticks",
   "license": "MIT",
   "type": "module",

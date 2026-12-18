@@ -24,6 +24,10 @@ MIDI, outside the format, with the feature `midi` (default; `no_std` with `alloc
 - The corpus `corpus/midi/`: the export of every sample and of a selection of valid works byte for byte,
   hand-made files read into the model, invalid files with their codes.
 
+Fixed, in both readers (TypeScript 0.1.2): an opaque family's single-note beat with beat techniques
+(`(hi){x-acme-swell}`) prints as a group of one; it printed `hi`, losing the techniques, so the print
+was not a fixed point. The corpus case `valid/opaque-one-note-group` pins it.
+
 For tools that build `muss` from MIDI:
 
 - `spell_midi(number, key)`: a MIDI note number as a spelled `Pitch`, octave included — the key's
