@@ -181,6 +181,134 @@ pub fn bar_contexts(doc: &SongDoc, section: &SongSection) -> Vec<BarContext> {
         .collect()
 }
 
+/// What is in effect before the first bar of `section` of `doc` (the positional rule, §5.4): the
+/// song's meter, tempo and key, the section's strum and swing, `mf` and no hairpin; `doc_start` 0.
+/// The context [`bar_attributes`] writes a section's first bar after.
+pub fn section_start(doc: &SongDoc, section: &SongSection) -> BarContext {
+    BarContext {
+        meter: doc.meter,
+        tempo: doc.tempo,
+        strum: section.strum.clone(),
+        swing: section.swing,
+        key: doc.key,
+        dynamic: Dynamic::Mf,
+        hairpin: Hairpin::None,
+        doc_start: 0,
+    }
+}
+
+/// The attributes a bar writes (§5.3): what [`bar_attributes`] gives; each `None` is not written.
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "camelCase")
+)]
+pub struct BarAttributes {
+    /// `meter=`.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub meter: Option<Meter>,
+    /// `tempo=`.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub tempo: Option<u32>,
+    /// `strum=`.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub strum: Option<String>,
+    /// `swing=`.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub swing: Option<f64>,
+    /// `key=`: a key, or `none`.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub key: Option<KeyChange>,
+    /// `dyn=`.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, rename = "dyn", skip_serializing_if = "Option::is_none")
+    )]
+    pub dynamic: Option<Dynamic>,
+    /// `hairpin=`.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub hairpin: Option<Hairpin>,
+}
+
+impl BarAttributes {
+    /// Writes the attributes on `bar`: each one given replaces the bar's, the others are kept.
+    pub fn apply(&self, bar: &mut SongBar) {
+        bar.meter = self.meter.or(bar.meter);
+        bar.tempo = self.tempo.or(bar.tempo);
+        if self.strum.is_some() {
+            bar.strum.clone_from(&self.strum);
+        }
+        bar.swing = self.swing.or(bar.swing);
+        bar.key = self.key.or(bar.key);
+        bar.dynamic = self.dynamic.or(bar.dynamic);
+        bar.hairpin = self.hairpin.or(bar.hairpin);
+    }
+}
+
+/// The fewest attributes a bar writes so that, read after `before`, it means `ctx` (the inverse of
+/// [`bar_contexts`]; `doc_start` is not an attribute and is not compared).
+///
+/// `before` is what is in effect before the bar: the context of the bar before it in the section,
+/// or for a section's first bar [`section_start`]. `None` — nothing in effect is known — writes
+/// every attribute the bar can: `meter=`, `tempo=`, `key=` (a key or `none`), `dyn=`, and `strum=`,
+/// `swing=` and `hairpin=` when `ctx` has one; read after any context it means `ctx`, unless the
+/// section starts a strum or a swing `ctx` has not.
+///
+/// One by one: `meter=`, `tempo=`, `strum=`, `swing=` when they differ; `key=` when the key differs
+/// (`key=none` when `ctx` has none); `dyn=` when the dynamic differs, with `hairpin=` when `ctx`
+/// has one (a `dyn=` ends a hairpin); with the same dynamic, `hairpin=` when it differs. `None` when
+/// no bar can follow `before` with `ctx`: a strum or a swing in effect is never unset.
+pub fn bar_attributes(before: Option<&BarContext>, ctx: &BarContext) -> Option<BarAttributes> {
+    let Some(b) = before else {
+        return Some(BarAttributes {
+            meter: Some(ctx.meter),
+            tempo: Some(ctx.tempo),
+            strum: ctx.strum.clone(),
+            swing: ctx.swing,
+            key: Some(ctx.key.map_or(KeyChange::None, KeyChange::Key)),
+            dynamic: Some(ctx.dynamic),
+            hairpin: (ctx.hairpin != Hairpin::None).then_some(ctx.hairpin),
+        });
+    };
+    if (ctx.strum.is_none() && b.strum.is_some()) || (ctx.swing.is_none() && b.swing.is_some()) {
+        return None;
+    }
+    let dynamic = (ctx.dynamic != b.dynamic).then_some(ctx.dynamic);
+    let hairpin = if dynamic.is_some() {
+        (ctx.hairpin != Hairpin::None).then_some(ctx.hairpin)
+    } else {
+        (ctx.hairpin != b.hairpin).then_some(ctx.hairpin)
+    };
+    Some(BarAttributes {
+        meter: (ctx.meter != b.meter).then_some(ctx.meter),
+        tempo: (ctx.tempo != b.tempo).then_some(ctx.tempo),
+        strum: ctx.strum.clone().filter(|_| ctx.strum != b.strum),
+        swing: ctx.swing.filter(|_| ctx.swing != b.swing),
+        key: (ctx.key != b.key).then_some(ctx.key.map_or(KeyChange::None, KeyChange::Key)),
+        dynamic,
+        hairpin,
+    })
+}
+
 /// A bar as it is played.
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(
