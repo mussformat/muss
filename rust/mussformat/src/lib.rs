@@ -14,6 +14,11 @@
 //! With the `midi` feature (default), Standard MIDI Files: [`read_smf`], [`write_smf`] and the export
 //! of a song, [`song_to_smf`] (module [`midi`](mod@midi)).
 //!
+//! For producers of `muss` (converters, editors): [`spell_ticks`] and [`check_tuplet_runs`],
+//! [`key_from_signature`], [`bar_attributes`] (the inverse of [`bar_contexts`]), [`atom_music`] (the
+//! atoms of any family in ticks) and the non-normative instrument registry, [`instrument`]. With
+//! `midi`: [`smf_notes`] and the General MIDI drum map, [`gm_drum`].
+//!
 //! The music model and the theory it needs: pitches, keys, chords in INTL, meters, tempo, ticks,
 //! music as an algebra and strum patterns. The step of a strum pattern is [`PatternStep`], apart
 //! from a pitch's [`Step`].

@@ -35,6 +35,43 @@ Errors are data: every issue has a code, a line, a column and a length in code p
 corpus lists them. The crate is `no_std` with `alloc` when built without the `std` feature; without
 the `nfc` feature, pass the host's normalization in `WorkParseOptions::normalize`.
 
+## Writing `muss`: helpers for producers
+
+A converter or an editor that builds a work needs what the reader knows. Every helper is also in the
+TypeScript package, and the differential harness holds the two equal.
+
+```rust
+use mussformat::{
+    SpellGrid, atom_music, bar_attributes, bar_contexts, check_tuplet_runs, instrument,
+    key_from_signature, print_key, section_start, spell_ticks,
+};
+
+// A note of 2400 ticks from the second eighth of a 4/4 bar, tied on the beats: 8 ~ 4 ~ 4.
+assert_eq!(spell_ticks(2400, SpellGrid { at: 480, unit: 960 }), Some(vec![480, 960, 960]));
+// Tuplets come in whole groups (§5.6): two triplet eighths are not one.
+assert!(check_tuplet_runs(&[320, 320, 320]).is_none());
+assert!(check_tuplet_runs(&[320, 320, 960]).is_some());
+// A MIDI key signature: three flats, major.
+assert_eq!(print_key(key_from_signature(-3, false).unwrap()), "Eb major");
+// The registry (non-normative): a bass and its tuning.
+let bass = instrument("bass-4-std").unwrap();
+assert_eq!(bass.default_tuning().unwrap().pitches.len(), 4);
+# let _ = (atom_music, bar_attributes, bar_contexts, section_start);
+```
+
+- `spell_ticks(length, grid)` cuts a length into tied durations the format spells: one piece when the
+  length is allowed, else cut at the grid lines it crosses, each stretch in its fewest pieces (plain
+  durations only on the plain lattice). `check_tuplet_runs(durs)` is the rule "tuplets in whole groups";
+  `spelling_ticks`, `tuplet_time`, `TUPLETS` and `NOTE_VALUES` are public.
+- `key_from_signature(sharps, minor)`, `parse_key`, `parse_pitch`, `parse_meter` and their printers.
+- `bar_attributes(before, ctx)` is the inverse of `bar_contexts`: the fewest attributes a bar writes so
+  that, read after `before` (the bar before it, or `section_start(doc, section)`), it means `ctx`.
+- `atom_music(doc, timeline)`: every atom of a song of any family, opaque ones (drums) included, with its
+  onset and duration in ticks, voice, techniques and the sounding pitch where the family gives one.
+- `instrument(id)`, `instruments()`: the non-normative registry `spec/instruments.json` (strings, frets
+  and named tunings of fretted instruments, the range of keyboards), built into the crate and shipped
+  in its `spec/`. Readers do not use it; `keyboard_range` is the one range the reader checks.
+
 ## MIDI
 
 MIDI is outside the format; what the export maps to what is fixed in the specification, section 19
@@ -70,6 +107,11 @@ assert_eq!(onsets, 8);
   charts strummed on a voicing of each chord. `songs_to_smf` puts arrangements that sound together on
   their own tracks and channels.
 - `smf_json(&smf)` prints the model as JSON, as `muss smf --json` does.
+- `smf_notes(&smf)` pairs note-ons with note-offs (first in, first out per channel and key; velocity
+  0 ends a note; a note still sounding ends at its track's End of Track): the notes in ticks.
+- `gm_drum(key)` names a General MIDI percussion key (`kick`, `snare`, `hi-hat-closed`; the
+  non-normative `spec/gm-drums.json`), `gm_drum_key(name)` the other way.
+- `MIDI_ERROR_CODES` lists the reader's codes; `MidiErrorCode::describe` gives each in English words.
 - For a tool that builds `muss` from MIDI: `spell_midi(number, key)` spells a note number in a key,
   `sort_beat_notes(families, family, notes)` puts a beat's notes in the order the reader gives.
 
