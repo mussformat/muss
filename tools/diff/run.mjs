@@ -40,6 +40,8 @@ const outDir = opt('--out', join(ROOT, 'tools/diff/out'))
 const rustBin = opt('--rust', join(ROOT, 'rust/target/release/examples/diff'))
 const show = Number(opt('--show', 5))
 const TS = join(ROOT, 'tools/diff/ts.mjs')
+/** Not a file: both sides answer what does not depend on one (the helpers of the API). */
+const API = '@api'
 
 /** Runs a side on the files; its JSON lines by file. */
 function side(command, args) {
@@ -99,9 +101,9 @@ async function compare(paths, label) {
     const b = rust.get(p)
     if (a !== undefined && b !== undefined && isDeepStrictEqual(a, b)) continue
     const d = firstDifference(a ?? ['MISSING'], b ?? ['MISSING'])
-    const name = `${label}-${savedName(p)}`
+    const name = p === API ? 'api' : `${label}-${savedName(p)}`
     mkdirSync(outDir, { recursive: true })
-    copyFileSync(p, join(outDir, name))
+    if (p !== API) copyFileSync(p, join(outDir, name))
     writeFileSync(join(outDir, `${name}.ts.json`), JSON.stringify(a ?? null, null, 1))
     writeFileSync(join(outDir, `${name}.rust.json`), JSON.stringify(b ?? null, null, 1))
     differing.push({ name, path: join(outDir, name), d })
@@ -132,7 +134,7 @@ function corpusFiles() {
 }
 
 const started = Date.now()
-const tasks = []
+const tasks = [() => compare([API], 'api')]
 if (flag('--corpus')) {
   const all = corpusFiles()
   for (let k = 0; k < all.length; k += batch) {
