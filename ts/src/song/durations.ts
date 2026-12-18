@@ -22,8 +22,12 @@ export interface DurationSpelling {
   readonly tuplet?: number
 }
 
-/** Ticks of a spelling, or `undefined` when they are not whole (or the tuplet is unknown). */
+/**
+ * Ticks of a spelling of the format: a value of `NOTE_VALUES`, 0, 1 or 2 dots, no tuplet or one of
+ * `TUPLETS`. `undefined` for any other spelling, and when the ticks are not whole (`:16/7`).
+ */
 export function spellingTicks(s: DurationSpelling): Ticks | undefined {
+  if (!NOTE_VALUES.includes(s.value) || ![0, 1, 2].includes(s.dots)) return undefined
   let t = WHOLE / s.value
   if (s.dots === 1) t = (t * 3) / 2
   else if (s.dots === 2) t = (t * 7) / 4
@@ -71,7 +75,7 @@ export interface SpellGrid {
   readonly unit?: number
 }
 
-/** The longest stretch `spellTicks` cuts into pieces (64 whole notes). */
+/** The longest length `spellTicks` spells (64 whole notes): a longer one is not spelled. */
 export const SPELL_LIMIT: Ticks = 64 * WHOLE
 
 /** Every plain duration (no tuplet) is a multiple of a sixty-fourth. */
@@ -89,8 +93,9 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
 /** The fewest pieces of `table` that add up to `len`; among those the fewest tuplet pieces; among
  * those the greatest sequence, longest first. `undefined` when no pieces add up to `len`. */
 function fewest(len: Ticks, table: readonly (readonly [Ticks, boolean])[]): Ticks[] | undefined {
+  // The unit every piece is a multiple of: 60 for the plain durations, 1 for all; `len` is one of
+  // its multiples where `fewest` is called.
   const g = table.reduce((g, [t]) => gcd(t, g), 0)
-  if (len % g !== 0 || len > SPELL_LIMIT) return undefined
   const n = len / g
   const units = table.map(([t, q]) => [t / g, q ? 1 : 0] as const)
   // [pieces, tuplet pieces] of the best cut of every length up to `n` units.
@@ -124,8 +129,8 @@ function fewest(len: Ticks, table: readonly (readonly [Ticks, boolean])[]): Tick
 /**
  * The tied durations that spell `length` ticks starting at `grid.at` (ticks from a bar line), in
  * time order: every piece is an allowed duration (§5.6, `ALLOWED_DURATIONS`) and they add up to
- * `length`. `undefined` when there is none, when an argument is negative or not whole, or when a
- * stretch between two grid lines that needs cutting is longer than `SPELL_LIMIT`.
+ * `length`. `undefined` when there is none, when an argument is negative or not whole, or when
+ * `length` is longer than `SPELL_LIMIT` (64 whole notes; cut a longer note at bar lines first).
  *
  * The rule, exactly:
  *
@@ -144,6 +149,7 @@ export function spellTicks(length: Ticks, grid: SpellGrid = {}): Ticks[] | undef
   const at0 = grid.at ?? 0
   const unit = grid.unit ?? 0
   if (![length, at0, unit].every((x) => Number.isSafeInteger(x) && x >= 0)) return undefined
+  if (length > SPELL_LIMIT) return undefined
   if (length === 0) return []
   if (SPELLING.has(length)) return [length]
   const end = at0 + length

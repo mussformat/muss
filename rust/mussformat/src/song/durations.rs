@@ -15,8 +15,8 @@ pub const NOTE_VALUES: [u32; 7] = [1, 2, 4, 8, 16, 32, 64];
 pub const TUPLETS: [(u32, u32); 5] = [(3, 2), (5, 4), (6, 4), (7, 4), (9, 8)];
 
 /// The `m` of tuplet `n` (`n` notes in the time of `m`), if `n` is a tuplet.
-pub fn tuplet_time(n: u32) -> Option<u32> {
-    TUPLETS.iter().find(|(k, _)| *k == n).map(|(_, m)| *m)
+pub const fn tuplet_time(n: u32) -> Option<u32> {
+    tuplet_m(n)
 }
 
 /// A spelling of a duration: `:8.` is `{ value: 8, dots: 1 }`.
@@ -35,74 +35,126 @@ pub struct DurationSpelling {
     pub tuplet: Option<u32>,
 }
 
-/// Ticks of a spelling, or `None` when they are not whole (or the tuplet is unknown, or the value
-/// or the dots are not of the format).
-pub fn spelling_ticks(s: DurationSpelling) -> Option<Ticks> {
-    if s.value == 0 {
+/// The `m` of tuplet `n`, in a constant context.
+const fn tuplet_m(n: u32) -> Option<u32> {
+    let mut k = 0;
+    while k < TUPLETS.len() {
+        if TUPLETS[k].0 == n {
+            return Some(TUPLETS[k].1);
+        }
+        k += 1;
+    }
+    None
+}
+
+/// Ticks of a spelling of the format: a value of [`NOTE_VALUES`], 0, 1 or 2 dots, no tuplet or one
+/// of [`TUPLETS`]. `None` for any other spelling, and when the ticks are not whole (`:16/7`).
+pub const fn spelling_ticks(s: DurationSpelling) -> Option<Ticks> {
+    let mut known = false;
+    let mut k = 0;
+    while k < NOTE_VALUES.len() {
+        known = known || NOTE_VALUES[k] == s.value;
+        k += 1;
+    }
+    if !known || s.dots > 2 {
         return None;
     }
     // WHOLE / value · (dots) · (m / n), as one fraction.
-    let (mut num, mut den): (i128, i128) = (i128::from(WHOLE), i128::from(s.value));
-    match s.dots {
-        0 => {}
-        1 => {
-            num *= 3;
-            den *= 2;
-        }
-        2 => {
-            num *= 7;
-            den *= 4;
-        }
-        // The reference leaves more dots unread: the plain value.
-        _ => {}
+    let mut num: i64 = WHOLE;
+    let mut den: i64 = s.value as i64;
+    if s.dots == 1 {
+        num *= 3;
+        den *= 2;
+    } else if s.dots == 2 {
+        num *= 7;
+        den *= 4;
     }
     if let Some(n) = s.tuplet {
-        let m = tuplet_time(n)?;
-        num *= i128::from(m);
-        den *= i128::from(n);
+        let Some(m) = tuplet_m(n) else {
+            return None;
+        };
+        num *= m as i64;
+        den *= n as i64;
     }
     if num % den != 0 {
         return None;
     }
-    Ticks::try_from(num / den).ok()
+    Some(num / den)
 }
 
+/// The number of tick values a beat may last.
+const ALLOWED_COUNT: usize = 57;
+
+/// The tuplets in the order of the canonical search: none, 3, 5, 6, 7, 9.
+const SEARCH_TUPLETS: [Option<u32>; 6] = [None, Some(3), Some(5), Some(6), Some(7), Some(9)];
+
 /// The canonical spellings: tuplets none, 3, 5, 6, 7, 9; within each dots 0, 1, 2; within each the
-/// values ascending — the first spelling of a tick value is its spelling.
-fn spellings() -> Vec<(Ticks, DurationSpelling)> {
-    let mut out: Vec<(Ticks, DurationSpelling)> = Vec::new();
-    for tuplet in [None, Some(3), Some(5), Some(6), Some(7), Some(9)] {
-        for dots in 0..3 {
-            for value in NOTE_VALUES {
+/// values ascending — the first spelling of a tick value is its spelling. Sorted by ticks.
+const SPELLINGS: [(Ticks, DurationSpelling); ALLOWED_COUNT] = build_spellings();
+
+const fn build_spellings() -> [(Ticks, DurationSpelling); ALLOWED_COUNT] {
+    let none = DurationSpelling {
+        value: 0,
+        dots: 0,
+        tuplet: None,
+    };
+    let mut out = [(0, none); ALLOWED_COUNT];
+    let mut len = 0;
+    let mut ti = 0;
+    while ti < SEARCH_TUPLETS.len() {
+        let mut dots = 0;
+        while dots < 3 {
+            let mut vi = 0;
+            while vi < NOTE_VALUES.len() {
                 let s = DurationSpelling {
-                    value,
+                    value: NOTE_VALUES[vi],
                     dots,
-                    tuplet,
+                    tuplet: SEARCH_TUPLETS[ti],
                 };
                 if let Some(t) = spelling_ticks(s) {
-                    if !out.iter().any(|(x, _)| *x == t) {
-                        out.push((t, s));
+                    let mut seen = false;
+                    let mut k = 0;
+                    while k < len {
+                        seen = seen || out[k].0 == t;
+                        k += 1;
+                    }
+                    if !seen {
+                        // `len` exceeding the count fails the build: the count is exact.
+                        out[len] = (t, s);
+                        len += 1;
                     }
                 }
+                vi += 1;
             }
+            dots += 1;
         }
+        ti += 1;
+    }
+    assert!(len == ALLOWED_COUNT);
+    // Insertion sort by ticks.
+    let mut i = 1;
+    while i < len {
+        let mut j = i;
+        while j > 0 && out[j - 1].0 > out[j].0 {
+            out.swap(j, j - 1);
+            j -= 1;
+        }
+        i += 1;
     }
     out
 }
 
 /// Every tick value a beat may last, ascending.
 pub fn allowed_durations() -> Vec<Ticks> {
-    let mut out: Vec<Ticks> = spellings().into_iter().map(|(t, _)| t).collect();
-    out.sort_unstable();
-    out
+    SPELLINGS.iter().map(|(t, _)| *t).collect()
 }
 
 /// The canonical spelling of `ticks`, if it has one.
 pub fn duration_spelling(ticks: Ticks) -> Option<DurationSpelling> {
-    spellings()
-        .into_iter()
-        .find(|(t, _)| *t == ticks)
-        .map(|(_, s)| s)
+    SPELLINGS
+        .binary_search_by_key(&ticks, |(t, _)| *t)
+        .ok()
+        .map(|i| SPELLINGS[i].1)
 }
 
 /// `:8`, `:4.`, `:8/3`; `None` for a value that has no spelling (outside the model's invariants).
@@ -126,22 +178,11 @@ pub struct SpellGrid {
     pub unit: Ticks,
 }
 
-/// The longest stretch [`spell_ticks`] cuts into pieces (64 whole notes): a longer one between two
-/// grid lines is not spelled.
+/// The longest length [`spell_ticks`] spells (64 whole notes): a longer one is not spelled.
 pub const SPELL_LIMIT: Ticks = 64 * WHOLE;
 
 /// The plain lattice: every plain duration (no tuplet) is a multiple of a sixty-fourth.
 const PLAIN_UNIT: Ticks = WHOLE / 64;
-
-/// Every allowed duration, ascending, and whether its canonical spelling is a tuplet.
-fn allowed_table() -> Vec<(Ticks, bool)> {
-    let mut out: Vec<(Ticks, bool)> = spellings()
-        .into_iter()
-        .map(|(t, s)| (t, s.tuplet.is_some()))
-        .collect();
-    out.sort_unstable();
-    out
-}
 
 fn gcd(a: Ticks, b: Ticks) -> Ticks {
     if b == 0 { a } else { gcd(b, a % b) }
@@ -149,15 +190,20 @@ fn gcd(a: Ticks, b: Ticks) -> Ticks {
 
 /// The fewest pieces of `table` that add up to `len`; among those the fewest tuplet pieces; among
 /// those the greatest sequence, longest first. `None` when no pieces add up to `len`.
-fn fewest(len: Ticks, table: &[(Ticks, bool)]) -> Option<Vec<Ticks>> {
-    let g = table.iter().fold(0, |g, (t, _)| gcd(*t, g));
-    if g == 0 || len % g != 0 || len > SPELL_LIMIT {
+fn fewest(len: Ticks, plain: bool) -> Option<Vec<Ticks>> {
+    let table = SPELLINGS
+        .iter()
+        .map(|(t, s)| (*t, s.tuplet.is_some()))
+        .filter(|(_, q)| !plain || !q);
+    let g = table.clone().fold(0, |g, (t, _)| gcd(t, g));
+    // The unit every piece is a multiple of: 60 for the plain durations, 1 for all; `len` is one of
+    // its multiples where `fewest` is called.
+    if g == 0 {
         return None;
     }
     let n = usize::try_from(len / g).ok()?;
     let units: Vec<(usize, bool)> = table
-        .iter()
-        .filter_map(|(t, q)| Some((usize::try_from(t / g).ok()?, *q)))
+        .filter_map(|(t, q)| Some((usize::try_from(t / g).ok()?, q)))
         .collect();
     // (pieces, tuplet pieces) of the best cut of every length up to `n` units.
     let mut best: Vec<Option<(u32, u32)>> = alloc::vec![None; n + 1];
@@ -190,8 +236,8 @@ fn fewest(len: Ticks, table: &[(Ticks, bool)]) -> Option<Vec<Ticks>> {
 
 /// The tied durations that spell `length` ticks starting at `grid.at` (ticks from a bar line), in
 /// time order: every piece is an allowed duration (§5.6, [`allowed_durations`]) and they add up to
-/// `length`. `None` when there is none, when an argument is negative, or when a stretch between two
-/// grid lines that needs cutting is longer than [`SPELL_LIMIT`].
+/// `length`. `None` when there is none, when an argument is negative, or when `length` is longer
+/// than [`SPELL_LIMIT`] (64 whole notes; cut a longer note at bar lines first).
 ///
 /// The rule, exactly:
 ///
@@ -206,14 +252,13 @@ fn fewest(len: Ticks, table: &[(Ticks, bool)]) -> Option<Vec<Ticks>> {
 /// The pieces of one stretch are longest first. Tuplet pieces are not checked against each other or
 /// their neighbours: [`check_tuplet_runs`] does that for a whole voice.
 pub fn spell_ticks(length: Ticks, grid: SpellGrid) -> Option<Vec<Ticks>> {
-    if length < 0 || grid.at < 0 || grid.unit < 0 {
+    if length < 0 || grid.at < 0 || grid.unit < 0 || length > SPELL_LIMIT {
         return None;
     }
     if length == 0 {
         return Some(Vec::new());
     }
-    let table = allowed_table();
-    if table.iter().any(|(t, _)| *t == length) {
+    if duration_spelling(length).is_some() {
         return Some(alloc::vec![length]);
     }
     let end = grid.at.checked_add(length)?;
@@ -226,13 +271,10 @@ pub fn spell_ticks(length: Ticks, grid: SpellGrid) -> Option<Vec<Ticks>> {
             end
         };
         let len = next - at;
-        if table.iter().any(|(t, _)| *t == len) {
+        if duration_spelling(len).is_some() {
             out.push(len);
-        } else if at % PLAIN_UNIT == 0 && len % PLAIN_UNIT == 0 {
-            let plain: Vec<(Ticks, bool)> = table.iter().copied().filter(|(_, q)| !q).collect();
-            out.extend(fewest(len, &plain)?);
         } else {
-            out.extend(fewest(len, &table)?);
+            out.extend(fewest(len, at % PLAIN_UNIT == 0 && len % PLAIN_UNIT == 0)?);
         }
         at = next;
     }
@@ -322,6 +364,16 @@ mod tests {
         };
         assert_eq!(spelling_ticks(s(16, 0, Some(7))), None);
         assert_eq!(spelling_ticks(s(8, 0, Some(4))), None);
+        // Only the values and dots of the format.
+        assert_eq!(spelling_ticks(s(3, 0, None)), None);
+        assert_eq!(spelling_ticks(s(0, 0, None)), None);
+        assert_eq!(spelling_ticks(s(128, 0, None)), None);
+        assert_eq!(spelling_ticks(s(4, 3, None)), None);
+        assert_eq!(spelling_ticks(s(4, 2, None)), Some(1680));
+        assert_eq!(allowed_durations().len(), ALLOWED_COUNT);
+        // The table built at compile time is the one built at run time.
+        assert_eq!(build_spellings(), SPELLINGS);
+        assert_eq!(tuplet_m(4), None);
         assert_eq!(duration_spelling(100), None);
         assert_eq!(print_duration(100), None);
     }
