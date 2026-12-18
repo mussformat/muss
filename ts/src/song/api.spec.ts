@@ -13,6 +13,7 @@ import {
   durationSpelling,
   NOTE_VALUES,
   SPELL_LIMIT,
+  spellingTicks,
   spellTicks,
   TUPLETS,
   tupletTime,
@@ -23,7 +24,13 @@ import { keyboardRange, keyPitchOf } from './families/keyboard'
 import { parseWork } from './parse-work'
 import { arrangement } from './project'
 import type { BarAttributes, BarContext } from './timeline'
-import { barAttributes, barContexts, sectionStart, songTimeline } from './timeline'
+import {
+  applyBarAttributes,
+  barAttributes,
+  barContexts,
+  sectionStart,
+  songTimeline,
+} from './timeline'
 import type { KeyNote, SongBar, SongDoc, SongSection, TabNote, WorkDoc } from './types'
 import { DYNAMICS, HAIRPINS } from './types'
 import { parseKey, parsePitch, printKey, printPitch } from './values'
@@ -94,6 +101,7 @@ describe('spellTicks', () => {
   it('refuses what has no spelling and arguments out of range', () => {
     expect(s(8)).toBeUndefined()
     expect(s(4)).toBeUndefined()
+    expect(s(2)).toBeUndefined()
     expect(s(8, 960, 960)).toBeUndefined()
     expect(s(-1)).toBeUndefined()
     expect(s(960, -1)).toBeUndefined()
@@ -101,6 +109,10 @@ describe('spellTicks', () => {
     expect(s(0.5)).toBeUndefined()
     expect(s(SPELL_LIMIT + 60)).toBeUndefined()
     expect(s(Number.MAX_SAFE_INTEGER, 1)).toBeUndefined()
+    // The whole length is bounded, with a grid too (no piece per beat of a huge length).
+    expect(s(1e15, 0, 960)).toBeUndefined()
+    expect(s(SPELL_LIMIT + 960, 0, 960)).toBeUndefined()
+    expect(s(1000, Number.MAX_SAFE_INTEGER)).toBeUndefined()
   })
 
   it('cuts every stretch into its fewest pieces (breadth-first search agrees)', () => {
@@ -159,6 +171,19 @@ describe('checkTupletRuns', () => {
     expect(checkTupletRuns([960, 320, 320, 960])).toEqual({ beat: 1, tuplet: 3 })
     expect(checkTupletRuns([320, 320, 320, 480, 192, 192])).toEqual({ beat: 4, tuplet: 5 })
     expect(checkTupletRuns([100, 7])).toBeUndefined()
+    // Only the values and dots of the format.
+    for (const bad of [
+      { value: 3, dots: 0 },
+      { value: 0, dots: 0 },
+      { value: -4, dots: 0 },
+      { value: 4.5, dots: 0 },
+      { value: 128, dots: 0 },
+      { value: 4, dots: 3 },
+      { value: 4, dots: 0.5 },
+      { value: 4, dots: -1 },
+    ])
+      expect(spellingTicks(bad), JSON.stringify(bad)).toBeUndefined()
+    expect(spellingTicks({ value: 4, dots: 2 })).toBe(1680)
     expect(tupletTime(3)).toBe(2)
     expect(tupletTime(4)).toBeUndefined()
     expect(tupletTime(Number.NaN)).toBeUndefined()
@@ -204,15 +229,13 @@ describe('keyFromSignature', () => {
   })
 })
 
-/** `section` with every bar's context attributes taken off and `attrs` written instead. */
+/** `section` with `attrs` written on its bars, whatever they wrote before. */
 function rewritten(section: SongSection<unknown>, attrs: readonly BarAttributes[]) {
   return {
     ...section,
-    bars: section.bars.map((b, i) => {
-      const { meter, tempo, strum, swing, key, dyn, hairpin, ...rest } = b
-      void [meter, tempo, strum, swing, key, dyn, hairpin]
-      return { ...rest, ...attrs[i] } as SongBar<unknown>
-    }),
+    bars: section.bars.map((b, i) =>
+      applyBarAttributes({ ...b, dyn: 'fff', tempo: 33 } as SongBar<unknown>, attrs[i]!),
+    ),
   }
 }
 
@@ -266,7 +289,7 @@ describe('barAttributes', () => {
     const r = parseWork(`${head()}${GUITAR}arrangement a\n  track: g\nsection s\n| :1 0.1\nform s\n`, OPTS)
     const base = arrangement((r as { work: WorkDoc }).work, 'a')!
     fc.assert(
-      fc.property(context, context, (before, ctx) => {
+      fc.property(context, context, context, (before, ctx, prior) => {
         const doc = { ...base, meter: before.meter, tempo: before.tempo, key: before.key }
         const lead: SongBar = {
           voices: [],
@@ -284,7 +307,10 @@ describe('barAttributes', () => {
           ).toBe(true)
           return
         }
-        const got = barContexts(doc, { id: 's', bars: [lead, { voices: [], ...a }] })[1]!
+        // The second bar writes some attributes already: they are all replaced.
+        const second = applyBarAttributes({ voices: [] }, barAttributes(undefined, prior)!)
+        const bars = [lead, applyBarAttributes(second, a)]
+        const got = barContexts(doc, { id: 's', bars })[1]!
         expect({ ...got, docStart: 0 }).toEqual(ctx)
       }),
       { numRuns: 300 },
@@ -369,6 +395,13 @@ describe('atomMusic', () => {
       expect(bad, name).toEqual([])
     }
     expect(families.size).toBeGreaterThanOrEqual(4)
+    // A timeline of another song: its bars the song does not have are left out.
+    const notes = SONGS.filter(([, d]) => d.notation === 'notes')
+    const [, short] = notes.find(([, d]) => songTimeline(d).bars.length === 1)!
+    const t = songTimeline(notes.find(([, d]) => songTimeline(d).bars.length > 4)![1])
+    const stale = atomMusic(short, t)
+    expect(stale.length).toBeGreaterThan(0)
+    expect(stale.every((a) => a.at.section < short.sections.length)).toBe(true)
   })
 
   it('splits a printed atom into the atom and its techniques', () => {

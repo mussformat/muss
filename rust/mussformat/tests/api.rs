@@ -87,11 +87,16 @@ fn spells_a_length_in_tied_durations_on_the_grid() {
     assert_eq!(s(7680, 1920, 3840), Some(vec![1920, 3840, 1920]));
     // Nothing spells a few ticks, and arguments are not negative.
     assert_eq!(s(8, 0, 0), None);
+    assert_eq!(s(2, 0, 0), None);
     assert_eq!(s(-1, 0, 0), None);
     assert_eq!(s(960, -1, 0), None);
     assert_eq!(s(960, 0, -1), None);
     assert_eq!(s(SPELL_LIMIT + 60, 0, 0), None);
     assert_eq!(s(Ticks::MAX, 1, 0), None);
+    // The whole length is bounded, with a grid too (no piece per beat of a huge length).
+    assert_eq!(s(Ticks::MAX / 2, 0, 960), None);
+    assert_eq!(s(SPELL_LIMIT + 960, 0, 960), None);
+    assert_eq!(s(1000, Ticks::MAX, 0), None);
     assert_eq!(s(SPELL_LIMIT, 0, 0).map(|p| p.len()), Some(37));
 }
 
@@ -238,13 +243,9 @@ fn a_key_signature_gives_its_key() {
 fn rewritten(section: &SongSection, attrs: &[BarAttributes]) -> SongSection {
     let mut s = section.clone();
     for (b, a) in s.bars.iter_mut().zip(attrs) {
-        b.meter = None;
-        b.tempo = None;
-        b.strum = None;
-        b.swing = None;
-        b.key = None;
-        b.dynamic = None;
-        b.hairpin = None;
+        // Whatever the bar wrote before, it writes exactly `a` after.
+        b.dynamic = Some(Dynamic::Fff);
+        b.tempo = Some(33);
         a.apply(b);
     }
     s
@@ -336,6 +337,7 @@ proptest! {
     fn a_bar_with_its_attributes_read_after_the_one_before_means_its_context(
         before in context(),
         ctx in context(),
+        prior in context(),
     ) {
         let mut doc = tiny_song();
         doc.meter = before.meter;
@@ -350,7 +352,10 @@ proptest! {
             ..BarAttributes::default()
         }
         .apply(&mut lead);
-        let mut section = SongSection { bars: vec![lead, SongBar::default()], ..SongSection::default() };
+        // The second bar writes some attributes already: `apply` replaces them all.
+        let mut second = SongBar::default();
+        bar_attributes(None, &prior).unwrap().apply(&mut second);
+        let mut section = SongSection { bars: vec![lead, second], ..SongSection::default() };
         let read_before = bar_contexts(&doc, &section)[0].clone();
         match bar_attributes(Some(&read_before), &ctx) {
             Some(a) => {
@@ -458,6 +463,19 @@ fn atoms_agree_with_the_music_of_their_family() {
         }
     }
     assert!(families.len() >= 4, "{families:?}");
+    // A timeline of another song: its bars the song does not have are left out.
+    let (_, short, _) = songs()
+        .into_iter()
+        .find(|(_, d, t)| d.notation == SongNotation::Notes && t.bars.len() == 1)
+        .unwrap();
+    let (_, long, t) = songs()
+        .into_iter()
+        .find(|(_, d, t)| d.notation == SongNotation::Notes && t.bars.len() > 4)
+        .unwrap();
+    let stale = atom_music(&short, Some(&t)).unwrap();
+    assert!(!stale.is_empty());
+    assert!(stale.iter().all(|a| a.at.section < short.sections.len()));
+    assert!(atom_music(&long, Some(&t)).unwrap().len() >= stale.len());
     // Without a timeline there are no atoms.
     let mut broken = songs().remove(0).1;
     broken.form = vec!["nope".into()];
