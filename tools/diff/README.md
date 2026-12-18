@@ -17,7 +17,15 @@ For every input, each side prints one JSON line `{ "file": …, "out": [entry, �
   `ref`), `spanOfOrigin`, `originOf` of every played bar, `repeat`, `concat` of two halves,
   `concatAll`;
 - `mix` of the first arrangement with every section (and with the first one) from each other one,
-  and the origins of the mix.
+  and the origins of the mix;
+- for every arrangement, of any family: its atoms in ticks (`atomMusic`), and every bar's attributes
+  (`barAttributes`) after the bar before it (or `sectionStart`), after nothing, and after the next bar.
+
+One more entry, `@api`, is no file: both sides answer what does not depend on one — `spellTicks`
+over every length to 7680 ticks on eight grids, `spellingTicks` and `tupletTime` over their
+arguments, `checkTupletRuns` on 3000 generated voices, `keyFromSignature` from −9 to 9 sharps,
+`parsePitch` and `parseKey` on chosen words, and the instrument registry (`instruments`,
+`instrument`, `keyboardRange`).
 
 A crash on either side is a difference too. The entries are compared as JSON values (`1` and `1.0`
 are equal).
