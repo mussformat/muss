@@ -853,3 +853,28 @@ fn every_midi_code_has_words_and_the_specification_lists_it() {
         "a chunk or an event runs past the end of its data"
     );
 }
+
+/// `kit-atom` of the grammar: lower-case letters and digits, words joined by `-`, a letter first.
+fn is_kit_atom(s: &str) -> bool {
+    let mut words = s.split('-');
+    let first = words.next().unwrap_or("");
+    let word = |w: &str| {
+        !w.is_empty()
+            && w.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+    };
+    first.bytes().next().is_some_and(|b| b.is_ascii_lowercase()) && word(first) && words.all(word)
+}
+
+#[test]
+fn every_gm_drum_name_is_a_kit_atom() {
+    for d in GM_DRUMS {
+        assert!(is_kit_atom(d.atom), "{} is not a kit-atom", d.atom);
+    }
+    assert!(
+        !is_kit_atom("Hi-hat")
+            && !is_kit_atom("hi--hat")
+            && !is_kit_atom("-hat")
+            && !is_kit_atom("1hat")
+    );
+}

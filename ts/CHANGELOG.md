@@ -1,5 +1,11 @@
 # Changelog — mussformat (TypeScript)
 
+## Unreleased
+
+- The grammar's `kit-atom` (the atoms of the reserved family `percussion`) also takes words joined
+  by `-`, so the names of the General MIDI drum map (`hi-hat-closed`) fit it. Specification only; no
+  reader behaviour changes (`percussion` has no module in version 1).
+
 ## 0.3.0
 
 Versions are aligned from here on: the TypeScript package and the Rust crate share the minor

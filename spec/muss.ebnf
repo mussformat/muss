@@ -176,7 +176,8 @@ string-label      = int ;                                    (* 1 = the highest 
                     (* note techniques: h sl b br v nh pm lr t x g; beat techniques: bd bu sd su *)
 pitch-atom        = pitch ;                (* keyboard, wind: the sounding pitch, spelled: F#4, Bb2 *)
                     (* keyboard: voices from rh lh rh2 lh2; note techniques t f st g; beat technique roll *)
-kit-atom          = lower , { lower | digit } ;              (* percussion (seam): a kit piece: bd sn hh … *)
+kit-atom          = lower , { lower | digit } , { "-" , ( lower | digit ) , { lower | digit } } ;
+                    (* percussion (seam): a kit piece: bd sn hh, kick snare hi-hat-closed … (Appendix D) *)
 voice-atom        = pitch | "x" ;          (* voice (seam): the sounding pitch; x — no pitch (speech, rap)
                                               techniques t sl v breath fal sp st ac. The tie t is one rule
                                               for every family: a tied note is no new onset *)

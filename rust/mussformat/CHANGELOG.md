@@ -1,5 +1,11 @@
 # Changelog — mussformat (Rust)
 
+## Unreleased
+
+- The grammar's `kit-atom` (the atoms of the reserved family `percussion`) also takes words joined
+  by `-`, so the names of `spec/gm-drums.json` fit it; a test holds every name to the rule.
+  Specification only; no reader behaviour changes (`percussion` has no module in version 1).
+
 ## 0.3.0
 
 The API that producers of `muss` (converters, editors) had to rebuild from private parts. Every item

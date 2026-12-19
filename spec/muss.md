@@ -662,7 +662,7 @@ hash.
 | `fretted` | defined (§6.1) | position `fret.string` |
 | `keyboard` | defined (§6.2) | sounding pitch, spelled |
 | `wind` | reserved | sounding pitch, spelled (`pitch-atom`) |
-| `percussion` | reserved | a kit piece: `bd`, `sn`, `hh` (`kit-atom`) |
+| `percussion` | reserved | a kit piece: `bd`, `sn`, `kick`, `hi-hat-closed` (`kit-atom`: lower-case letters and digits, words joined by `-`) |
 | `bowed` | reserved | — |
 | `voice` | reserved | sounding pitch, or `x` for unpitched speech (`voice-atom`); techniques `t sl v breath fal sp st ac` |
 | `light` | reserved | looks, haze and fog |
@@ -1626,7 +1626,8 @@ This appendix is **non-normative**, like §19: it serves tools that read or writ
 of the reserved family `percussion` are not defined by version 1 (§6.3).
 
 `spec/gm-drums.json` names every key 35–81 of the General MIDI percussion channel (channel 10, `9` from 0)
-with a short kebab-case name, and gives the name General MIDI uses. The Rust crate looks it up with
+with a short kebab-case name, and gives the name General MIDI uses. Every name is a `kit-atom` of the
+grammar. The Rust crate looks it up with
 `gm_drum(key)` and `gm_drum_key(name)`.
 
 | Keys | Names |
