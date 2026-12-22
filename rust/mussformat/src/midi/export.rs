@@ -44,13 +44,34 @@ pub struct MidiExportOptions {
 /// `keyboard` — 0 (acoustic grand piano); any other family — none (no notes are exported for it).
 pub fn default_program(track: &SongTrack) -> Option<u8> {
     let names = |w: &str| track.instrument.contains(w);
+    exported(track).map(|family| match family {
+        Exported::Fretted if names("bass") => 33,
+        Exported::Fretted if names("nylon") || names("classical") => 24,
+        Exported::Fretted => 25,
+        Exported::Keyboard => 0,
+    })
+}
+
+/// The families whose notes are exported.
+#[derive(Clone, Copy)]
+enum Exported {
+    Fretted,
+    Keyboard,
+}
+
+/// The one place that knows them: [`exports_to_midi`] answers by it and the export plays by it.
+fn exported(track: &SongTrack) -> Option<Exported> {
     match track.family.as_str() {
-        "fretted" if names("bass") => Some(33),
-        "fretted" if names("nylon") || names("classical") => Some(24),
-        "fretted" => Some(25),
-        "keyboard" => Some(0),
+        "fretted" => Some(Exported::Fretted),
+        "keyboard" => Some(Exported::Keyboard),
         _ => None,
     }
+}
+
+/// Whether the notes of a track are exported: false — [`song_to_smf`] gives the conductor and a note
+/// track without notes (a family without a module, such as `percussion`).
+pub fn exports_to_midi(track: &SongTrack) -> bool {
+    exported(track).is_some()
 }
 
 /// Why a song does not export.
@@ -280,12 +301,11 @@ fn part(
 ) -> Result<Track, MidiExportError> {
     let name = doc.meta.name.as_deref().unwrap_or(&doc.arrangement);
     let mut out = vec![text(0, 0, meta::TRACK_NAME, name)];
-    let family = doc.track.family.as_str();
-    let sounds = match (doc.notation, family) {
-        (SongNotation::Notes, "fretted") => Some(tab_sounds(doc, t)?),
-        (SongNotation::Notes, "keyboard") => Some(key_sounds(doc, t)?),
-        (SongNotation::Chart, "fretted" | "keyboard") => Some(chart_sounds(doc, t)?),
-        _ => None,
+    let sounds = match (doc.notation, exported(&doc.track)) {
+        (_, None) => None,
+        (SongNotation::Notes, Some(Exported::Fretted)) => Some(tab_sounds(doc, t)?),
+        (SongNotation::Notes, Some(Exported::Keyboard)) => Some(key_sounds(doc, t)?),
+        (SongNotation::Chart, Some(_)) => Some(chart_sounds(doc, t)?),
     };
     if let Some(program) = program.filter(|_| sounds.is_some()) {
         out.push(Pending {
@@ -771,6 +791,7 @@ mod tests {
     fn programs_velocities_and_keys() {
         let mut t = guitar();
         assert_eq!(default_program(&t), Some(25));
+        assert!(exports_to_midi(&t));
         t.instrument = String::from("guitar-nylon");
         assert_eq!(default_program(&t), Some(24));
         t.instrument = String::from("bass-4");
@@ -779,6 +800,7 @@ mod tests {
         assert_eq!(default_program(&t), Some(0));
         t.family = String::from("percussion");
         assert_eq!(default_program(&t), None);
+        assert!(!exports_to_midi(&t));
         assert_eq!(note_velocity(80, None, false, false), 80);
         assert_eq!(note_velocity(80, None, true, false), 100);
         assert_eq!(note_velocity(80, None, false, true), 45);

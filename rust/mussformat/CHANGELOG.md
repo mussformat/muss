@@ -1,7 +1,12 @@
 # Changelog — mussformat (Rust)
 
-## Unreleased
+## 0.3.1
 
+- `exports_to_midi(track)`: whether the notes of a track are exported to MIDI (`fretted`, `keyboard`).
+  The export asks the same function, so a tool that offers it cannot promise what it does not do. The
+  files written do not change.
+- The specification names `NOASSERTION` for a `license` that is not known (an imported file). Readers do
+  not validate the value, as before.
 - The grammar's `kit-atom` (the atoms of the reserved family `percussion`) also takes words joined
   by `-`, so the names of `spec/gm-drums.json` fit it; a test holds every name to the rule.
   Specification only; no reader behaviour changes (`percussion` has no module in version 1).

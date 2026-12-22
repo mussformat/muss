@@ -225,7 +225,7 @@ and reading stops.
 | `title` | text | yes |
 | `title-<lang>` | the title in another language; `<lang>` is a BCP 47 tag in lower case (`title-fr`, `title-pt-br`); a malformed tag is `bad-lang` | no |
 | `composer`, `artist` | text; at least one of the two is REQUIRED (`missing-meta { key: composer }` when both are absent) | one of them |
-| `license` | SPDX identifier or `public-domain` (not validated) | yes |
+| `license` | SPDX identifier or `public-domain`; `NOASSERTION` when it is not known, as for an imported file (not validated) | yes |
 | `source` | text: where the music comes from | yes |
 | `tempo` | whole quarter notes per minute, 20–400, also in compound meters (`bad-tempo`) | yes |
 | `meter` | `num/den`, num 1–64, den 1, 2, 4, 8, 16 or 32 (`bad-meter`) | yes |

@@ -148,8 +148,8 @@ pub use song::atom_music::{AtomNote, atom_music};
 pub use midi::{
     Event as MidiEvent, EventKind as MidiEventKind, GM_DRUMS, GmDrum, MIDI_ERROR_CODES, MidiError,
     MidiErrorCode, MidiExportError, MidiExportOptions, SMF_LIMITS, Smf, SmfLimits, SmfNote,
-    Track as MidiTrack, default_program, gm_drum, gm_drum_key, read_smf, read_smf_with, smf_json,
-    smf_notes, song_to_smf, songs_to_smf, write_smf,
+    Track as MidiTrack, default_program, exports_to_midi, gm_drum, gm_drum_key, read_smf,
+    read_smf_with, smf_json, smf_notes, song_to_smf, songs_to_smf, write_smf,
 };
 
 #[cfg(feature = "algebra")]
