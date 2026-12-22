@@ -26,7 +26,9 @@ mod read;
 mod smf;
 mod write;
 
-pub use export::{MidiExportError, MidiExportOptions, default_program, song_to_smf, songs_to_smf};
+pub use export::{
+    MidiExportError, MidiExportOptions, default_program, exports_to_midi, song_to_smf, songs_to_smf,
+};
 pub use gm_drums::{GM_DRUMS, GmDrum, gm_drum, gm_drum_key};
 pub use json::smf_json;
 pub use notes::{SmfNote, smf_notes};
