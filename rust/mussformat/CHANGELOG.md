@@ -1,6 +1,6 @@
 # Changelog — mussformat (Rust)
 
-## Unreleased
+## 0.3.1
 
 - `exports_to_midi(track)`: whether the notes of a track are exported to MIDI (`fretted`, `keyboard`).
   The export asks the same function, so a tool that offers it cannot promise what it does not do. The

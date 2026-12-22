@@ -1,6 +1,6 @@
 [package]
 name = "mussformat"
-version = "0.3.0"
+version = "0.3.1"
 description = "The muss music format: read, check and print a work, its hashes, the song algebra, the notes in ticks and MIDI"
 readme = "README.md"
 keywords = ["music", "notation", "tablature", "midi", "muss"]
