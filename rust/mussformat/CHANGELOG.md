@@ -1,6 +1,6 @@
 # Changelog — mussformat (Rust)
 
-## Unreleased
+## 0.4.0
 
 - Roman numerals (specification, Appendix E, non-normative): `parse_numeral` (`V7`, `bVII`,
   `iiø7`), `print_numeral`, `has_numeral`, `scale_degree` and `chord_of_numeral` (the
