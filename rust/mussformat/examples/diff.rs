@@ -464,9 +464,11 @@ fn numerals() -> Vec<Value> {
                 let mut chords: Vec<Value> = Vec::new();
                 let read = parse_numeral(&text);
                 if let Ok(n) = &read {
-                    for sharps in -7..=7 {
-                        for minor in [false, true] {
-                            let key = key_from_signature(sharps, minor).unwrap();
+                    for step in "ABCDEFG".chars() {
+                        for mode in [
+                            " major", " minor", "b major", "b minor", "# major", "# minor",
+                        ] {
+                            let key = parse_key(&format!("{step}{mode}")).unwrap();
                             let degree = root_to_id(scale_degree(key, n.degree).unwrap());
                             let chord = chord_to_id(&chord_of_numeral(key, n).unwrap());
                             chords.push(json!([degree, chord]));

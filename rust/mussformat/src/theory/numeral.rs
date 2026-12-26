@@ -11,7 +11,7 @@ use core::fmt;
 
 use super::chord::{Chord, is_spellable};
 use super::chord_types::ChordTypeId;
-use super::interval::{Interval, add_intervals, interval, respell, transpose_pitch_class};
+use super::interval::{Interval, interval, respell, transpose_pitch_class};
 use super::key::{Key, Mode};
 use super::pitch::{Alter, PitchClass};
 use crate::js;
@@ -232,8 +232,11 @@ pub fn chord_of_numeral(key: Key, n: &Numeral) -> Option<Chord> {
         degrees: 0,
         semitones: i64::from(n.alter.value()),
     };
-    let up = add_intervals(degree_interval(key.mode, n.degree)?, shift);
-    let written = transpose_pitch_class(key.tonic, up).ok()?;
+    let natural = scale_degree(key, n.degree)?;
+    // The 6th of D♭ minor is B♭♭: a flat on it fits the model only from its simple name, A.
+    let triple = (natural.alter.value() + n.alter.value()).abs() > 2;
+    let degree = if triple { respell(natural) } else { natural };
+    let written = transpose_pitch_class(degree, shift).ok()?;
     let respelled = respell(written);
     [
         Some(written),
@@ -272,7 +275,6 @@ mod tests {
     use super::*;
     use crate::theory::chord_id::chord_to_id;
     use crate::theory::chord_types::CHORD_TYPES;
-    use crate::theory::key::key_from_signature;
 
     fn play(key: &str, numerals: &str) -> Vec<String> {
         let key = crate::parse_key(key).unwrap();
@@ -289,6 +291,9 @@ mod tests {
         assert_eq!(play("A minor", "i VII VI V"), ["A-m", "G", "F", "E"]);
         assert_eq!(play("Bb minor", "bIII"), ["C"]);
         assert_eq!(play("Gb major", "bvii°7"), ["E-dim7"]);
+        assert_eq!(play("Db minor", "VI bVI"), ["A", "Ab"]);
+        assert_eq!(play("Gb minor", "bIII bVI"), ["Ab", "Db"]);
+        assert_eq!(play("G# major", "#VII"), ["Gsharp"]);
     }
 
     #[test]
@@ -303,6 +308,14 @@ mod tests {
 
     #[test]
     fn every_numeral_prints_reads_back_and_spells_in_every_key() {
+        let mut keys = Vec::new();
+        for step in "ABCDEFG".chars() {
+            for sign in ["", "b", "#"] {
+                for mode in ["major", "minor"] {
+                    keys.push(crate::parse_key(&alloc::format!("{step}{sign} {mode}")).unwrap());
+                }
+            }
+        }
         for kind in CHORD_TYPES
             .map(|r| r.id)
             .into_iter()
@@ -316,11 +329,8 @@ mod tests {
                         kind,
                     };
                     assert_eq!(parse_numeral(&print_numeral(&n).unwrap()), Ok(n));
-                    for sharps in -7..=7 {
-                        for minor in [false, true] {
-                            let key = key_from_signature(sharps, minor).unwrap();
-                            assert!(chord_of_numeral(key, &n).is_some(), "{n:?} in {key:?}");
-                        }
+                    for key in &keys {
+                        assert!(chord_of_numeral(*key, &n).is_some(), "{n:?} in {key:?}");
                     }
                 }
             }

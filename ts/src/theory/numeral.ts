@@ -2,7 +2,7 @@ import type { Chord } from './chord'
 import { isSpellable } from './chord'
 import type { ChordTypeId } from './chord-types'
 import type { Interval } from './interval'
-import { addIntervals, interval, respell, transposePitchClass } from './interval'
+import { interval, respell, transposePitchClass } from './interval'
 import type { Key } from './key'
 import type { PitchClass } from './pitch'
 
@@ -142,10 +142,10 @@ export function scaleDegree(key: Key, degree: Degree): PitchClass {
  */
 export function chordOfNumeral(key: Key, n: Numeral): Chord {
   const shift: Interval = { degrees: 0, semitones: n.alter }
-  const written = transposePitchClass(
-    key.tonic,
-    addIntervals(SCALES[key.mode][n.degree - 1]!, shift),
-  )
+  const natural = scaleDegree(key, n.degree)
+  // The 6th of D♭ minor is B♭♭: a flat on it fits the model only from its simple name, A.
+  const degree = Math.abs(natural.alter + n.alter) > 2 ? respell(natural) : natural
+  const written = transposePitchClass(degree, shift)
   const respelled = respell(written)
   for (const root of [written, respelled, enharmonicNatural(respelled)]) {
     if (!root || Math.abs(root.alter) > 1) continue

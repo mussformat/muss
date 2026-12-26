@@ -152,9 +152,9 @@ function numerals() {
         const r = m.parseNumeral(text)
         const chords = []
         if (r.ok)
-          for (let sharps = -7; sharps <= 7; sharps++)
-            for (const minor of [false, true]) {
-              const key = m.keyFromSignature(sharps, minor)
+          for (const step of 'ABCDEFG')
+            for (const mode of [' major', ' minor', 'b major', 'b minor', '# major', '# minor']) {
+              const key = m.parseKey(step + mode)
               const degree = m.rootToId(m.scaleDegree(key, r.value.degree))
               chords.push([degree, m.chordToId(m.chordOfNumeral(key, r.value))])
             }

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { chordToId } from './chord-id'
 import { CHORD_TYPES } from './chord-types'
 import type { Key } from './key'
-import { keyFromSignature } from './key'
 import type { Degree, Numeral } from './numeral'
 import { chordOfNumeral, hasNumeral, parseNumeral, printNumeral, scaleDegree } from './numeral'
 import { parseKey } from '../song/values'
@@ -15,8 +14,11 @@ const keyOf = (text: string): Key => {
   return key
 }
 /** Every key of at most seven accidentals. */
-const KEYS = Array.from({ length: 15 }, (_, i) => i - 7).flatMap((sharps) =>
-  [false, true].map((minor) => keyFromSignature(sharps, minor)!),
+/** Every key a file can name. */
+const KEYS = [...'ABCDEFG'].flatMap((step) =>
+  ['', 'b', '#'].flatMap((sign) =>
+    ['major', 'minor'].map((mode) => keyOf(`${step}${sign} ${mode}`)),
+  ),
 )
 const parsed = (text: string): Numeral => {
   const result = parseNumeral(text)
@@ -113,6 +115,13 @@ describe('roman numerals — chords in a key', () => {
     // B♭ minor: the 3rd is D♭, a flat on it is D♭♭ — written C.
     expect(play('Bb minor', 'bIII')).toEqual(['C'])
     expect(play('Gb major', 'bvii°7')).toEqual(['E-dim7'])
+  })
+
+  it('respells a degree that would need a triple accidental', () => {
+    // D♭ minor: the 6th is B♭♭, a flat on it is written A♭.
+    expect(play('Db minor', 'VI bVI')).toEqual(['A', 'Ab'])
+    expect(play('Gb minor', 'bIII bVI')).toEqual(['Ab', 'Db'])
+    expect(play('G# major', '#VII')).toEqual(['Gsharp'])
   })
 
   it('the natural scales', () => {

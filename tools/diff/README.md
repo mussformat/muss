@@ -27,7 +27,7 @@ One more entry, `@api`, is no file: both sides answer what does not depend on on
 over every length to 7680 ticks on eight grids, `spellingTicks` and `tupletTime` over their
 arguments, `checkTupletRuns` on 3000 generated voices, `keyFromSignature` from −9 to 9 sharps,
 `parsePitch` and `parseKey` on chosen words, roman numerals (every accidental, numeral and suffix, good
-and bad, with their chords in 30 keys), and the instrument registry (`instruments`,
+and bad, with their chords in all 42 keys), and the instrument registry (`instruments`,
 `instrument`, `keyboardRange`). It is reported apart from the files.
 
 A crash on either side is a difference too. The entries are compared as JSON values (`1` and `1.0`
