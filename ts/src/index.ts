@@ -40,6 +40,20 @@ export { INTL, LETTERS } from './theory/dialects'
 export type { ParseError, ParseErrorCode, ParseResult, PrintOptions } from './theory/symbol'
 export { parseChord, printChord, printNote, qualitySymbol } from './theory/symbol'
 export { chordFromId, chordToId, rootToId } from './theory/chord-id'
+export type {
+  Degree,
+  Numeral,
+  NumeralError,
+  NumeralErrorCode,
+  NumeralResult,
+} from './theory/numeral'
+export {
+  chordOfNumeral,
+  hasNumeral,
+  parseNumeral,
+  printNumeral,
+  scaleDegree,
+} from './theory/numeral'
 export type { Ticks } from './time/ticks'
 export type { Swing, TempoMap, TempoPoint } from './time/tempo'
 export {

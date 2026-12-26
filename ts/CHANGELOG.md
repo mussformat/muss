@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Roman numerals (specification, Appendix E, non-normative): `parseNumeral` (`V7`, `bVII`,
+  `iiø7`), `printNumeral`, `hasNumeral`, `scaleDegree` and `chordOfNumeral` (the
+  chord of a numeral in a key). Reading and printing of works do not change.
 - The grammar's `kit-atom` (the atoms of the reserved family `percussion`) also takes words joined
   by `-`, so the names of the General MIDI drum map (`hi-hat-closed`) fit it. Specification only; no
   reader behaviour changes (`percussion` has no module in version 1).

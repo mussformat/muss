@@ -66,6 +66,7 @@ section theme strum=>D-DU>D-DU
 - [Appendix B. Strum patterns](#appendix-b-strum-patterns)
 - [Appendix C. Instrument registry (non-normative)](#appendix-c-instrument-registry-non-normative)
 - [Appendix D. General MIDI drum map (non-normative)](#appendix-d-general-midi-drum-map-non-normative)
+- [Appendix E. Roman numerals (non-normative)](#appendix-e-roman-numerals-non-normative)
 
 ---
 
@@ -1637,3 +1638,43 @@ grammar. The Rust crate looks it up with
 | 49–59 | `crash`, `tom-high`, `ride`, `china`, `ride-bell`, `tambourine`, `splash`, `cowbell`, `crash-2`, `vibraslap`, `ride-2` |
 | 60–70 | `bongo-high`, `bongo-low`, `conga-high-mute`, `conga-high-open`, `conga-low`, `timbale-high`, `timbale-low`, `agogo-high`, `agogo-low`, `cabasa`, `maracas` |
 | 71–81 | `whistle-short`, `whistle-long`, `guiro-short`, `guiro-long`, `claves`, `wood-block-high`, `wood-block-low`, `cuica-mute`, `cuica-open`, `triangle-mute`, `triangle-open` |
+
+## Appendix E. Roman numerals (non-normative)
+
+A progression apart from any key is written in roman numerals. No file of `muss 1` holds them; the
+packages read and print them so that tools which share progressions spell them alike.
+
+```
+numeral    = [ accidental ] roman [ suffix ]
+accidental = "b" | "♭" | "#" | "♯"
+roman      = "I" … "VII" | "i" … "vii"          one case throughout
+```
+
+- The root is the degree of the **natural** scale of the key's mode (major, or natural minor), moved by
+  the accidental: in A minor `VI` is F and `VII` is G, without a flat; `V` is E major.
+- The case is the third: upper is major, lower is minor or diminished; a chord without a third (`5`, `sus`) is
+  upper. The suffix gives the rest:
+
+| Suffix | Upper | Lower |
+| --- | --- | --- |
+| none | `maj` | `m` |
+| `5` | `5` |  |
+| `+` | `aug` |  |
+| `°` `o` |  | `dim` |
+| `°7` `o7` |  | `dim7` |
+| `ø7` `ø` |  | `m7b5` |
+| `6` | `6` | `m6` |
+| `7` | `7` | `m7` |
+| `maj7` | `maj7` | `mmaj7` |
+| `9` | `9` | `m9` |
+| `maj9` | `maj9` | `mmaj9` |
+| `11` | `11` | `m11` |
+| `13` | `13` |  |
+| `add9` | `add9` | `madd9` |
+| `sus2` | `sus2` |  |
+| `sus4` | `sus4` |  |
+| `7sus4` | `7sus4` |  |
+
+  The cells are chord type ids (Appendix A). The first suffix of a row is the canonical one. A type that is not
+  in the table has no numeral.
+- A root that would need a double accidental is respelled: `bIII` in B♭ minor is C.

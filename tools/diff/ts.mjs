@@ -126,6 +126,7 @@ function api() {
   out.push(['parse pitch', words.map((w) => nullish(m.parsePitch(w)))])
   const keyWords = ['A minor', 'F# major', 'Bb major', 'A  minor', 'a minor', 'A', 'Cb major', 'E#\tminor']
   out.push(['parse key', keyWords.map((w) => nullish(m.parseKey(w)))])
+  out.push(['numerals', numerals()])
   out.push(['instruments', m.instruments()])
   const ids = [...m.instruments().map((i) => i.id), 'piano', 'guitar-6']
   out.push([
@@ -138,6 +139,28 @@ function api() {
     }),
   ])
   return out
+}
+
+/** Every accidental, numeral and suffix, good and bad; the chord of the good ones in every key. */
+function numerals() {
+  const all = []
+  const suffixes = [...m.CHORD_TYPES.map((r) => r.symbol), '°', 'o', '°7', 'o7', 'ø', 'ø7', '+', 'x', ' 7', '𝄪7', 'i', 'V']
+  for (const sign of ['', 'b', '♭', '#', '♯', 'bb', ' '])
+    for (const roman of ['I', 'ii', 'III', 'iv', 'V', 'vi', 'VII', 'vii', 'Vi', 'vI', 'IIII', 'X', ''])
+      for (const suffix of suffixes) {
+        const text = sign + roman + suffix
+        const r = m.parseNumeral(text)
+        const chords = []
+        if (r.ok)
+          for (const step of 'ABCDEFG')
+            for (const mode of [' major', ' minor', 'b major', 'b minor', '# major', '# minor']) {
+              const key = m.parseKey(step + mode)
+              const degree = m.rootToId(m.scaleDegree(key, r.value.degree))
+              chords.push([degree, m.chordToId(m.chordOfNumeral(key, r.value))])
+            }
+        all.push([text, r.ok ? r.value : r.error, r.ok ? m.printNumeral(r.value) : null, chords])
+      }
+  return all
 }
 
 function probe(text) {

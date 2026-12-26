@@ -7,6 +7,7 @@ pub mod chord_types;
 pub mod dialects;
 pub mod interval;
 pub mod key;
+pub mod numeral;
 pub mod pitch;
 pub mod symbol;
 

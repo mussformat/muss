@@ -176,6 +176,7 @@ fn api() -> Vec<Value> {
     ];
     let parsed: Vec<Value> = key_words.iter().map(|w| val(&parse_key(w))).collect();
     out.push(json!(["parse key", parsed]));
+    out.push(json!(["numerals", numerals()]));
     out.push(json!(["instruments", val(&instruments())]));
     let mut ids: Vec<&str> = instruments().iter().map(|i| i.id).collect();
     ids.extend(["piano", "guitar-6"]);
@@ -444,4 +445,44 @@ fn main() {
         })
         .unwrap();
     run.join().unwrap();
+}
+
+/// Every accidental, numeral and suffix, good and bad; the chord of the good ones in every key.
+fn numerals() -> Vec<Value> {
+    let mut suffixes: Vec<&str> = CHORD_TYPES.iter().map(|r| r.symbol).collect();
+    suffixes.extend([
+        "°", "o", "°7", "o7", "ø", "ø7", "+", "x", " 7", "𝄪7", "i", "V",
+    ]);
+    let romans = [
+        "I", "ii", "III", "iv", "V", "vi", "VII", "vii", "Vi", "vI", "IIII", "X", "",
+    ];
+    let mut all = Vec::new();
+    for sign in ["", "b", "♭", "#", "♯", "bb", " "] {
+        for roman in romans {
+            for suffix in &suffixes {
+                let text = format!("{sign}{roman}{suffix}");
+                let mut chords: Vec<Value> = Vec::new();
+                let read = parse_numeral(&text);
+                if let Ok(n) = &read {
+                    for step in "ABCDEFG".chars() {
+                        for mode in [
+                            " major", " minor", "b major", "b minor", "# major", "# minor",
+                        ] {
+                            let key = parse_key(&format!("{step}{mode}")).unwrap();
+                            let degree = root_to_id(scale_degree(key, n.degree).unwrap());
+                            let chord = chord_to_id(&chord_of_numeral(key, n).unwrap());
+                            chords.push(json!([degree, chord]));
+                        }
+                    }
+                }
+                let printed = read.as_ref().ok().and_then(print_numeral);
+                let answer = match &read {
+                    Ok(n) => val(n),
+                    Err(e) => val(e),
+                };
+                all.push(json!([text, answer, printed, chords]));
+            }
+        }
+    }
+    all
 }
