@@ -1,5 +1,11 @@
 # Changelog — mussformat (Rust)
 
+## Unreleased
+
+- Roman numerals (specification, Appendix E, non-normative): `parse_numeral` (`V7`, `bVII`,
+  `iiø7`), `print_numeral`, `has_numeral`, `scale_degree` and `chord_of_numeral` (the
+  chord of a numeral in a key). Reading and printing of works do not change.
+
 ## 0.3.1
 
 - `exports_to_midi(track)`: whether the notes of a track are exported to MIDI (`fretted`, `keyboard`).

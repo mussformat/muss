@@ -76,6 +76,11 @@ pub use theory::symbol::{
 
 pub use theory::chord_id::{chord_from_id, chord_to_id, root_to_id};
 
+pub use theory::numeral::{
+    Numeral, NumeralError, NumeralErrorCode, chord_of_numeral, has_numeral, parse_numeral,
+    print_numeral, scale_degree,
+};
+
 pub use time::ticks::{EIGHTH, HALF, PPQ, QUARTER, SIXTEENTH, Ticks, WHOLE, dotted, tuplet};
 
 pub use time::tempo::{
