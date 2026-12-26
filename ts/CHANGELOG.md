@@ -1,6 +1,6 @@
 # Changelog — mussformat (TypeScript)
 
-## Unreleased
+## 0.4.0
 
 - Roman numerals (specification, Appendix E, non-normative): `parseNumeral` (`V7`, `bVII`,
   `iiø7`), `printNumeral`, `hasNumeral`, `scaleDegree` and `chordOfNumeral` (the
